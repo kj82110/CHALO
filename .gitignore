@@ -1,0 +1,26 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+backend/venv/
+*.db
+backend/data/*.db
+backend/data/test_*.db
+.pytest_cache/
+
+# Environment Variables & Secrets
+.env
+*.pem
+*.key
+
+# Flutter & Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDEs
+.idea/
+.vscode/
+*.swp
