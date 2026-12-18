@@ -13,7 +13,6 @@ class CommunityScreen extends ConsumerStatefulWidget {
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   List<dynamic> _communities = [];
-  List<dynamic> _referrals = [];
   bool _isLoading = true;
 
   @override
@@ -25,15 +24,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   Future<void> _loadData() async {
     try {
       final cRes = await ApiClient().dio.get('/communities');
-      dynamic refRes;
-      try {
-        final r = await ApiClient().dio.get('/communities/referrals/my');
-        refRes = r.data;
-      } catch (_) {}
-
       setState(() {
         _communities = cRes.data as List<dynamic>;
-        _referrals = (refRes as List<dynamic>?) ?? [];
         _isLoading = false;
       });
     } catch (_) {
@@ -44,6 +36,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   Future<void> _joinCommunity(int commId) async {
     try {
       final res = await ApiClient().dio.post('/communities/$commId/join');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(res.data['message'] ?? 'Joined successfully')),
       );
@@ -64,26 +57,38 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Community Name')),
+              TextField(
+                  controller: nameController,
+                  decoration:
+                      const InputDecoration(labelText: 'Community Name')),
               const SizedBox(height: 10),
-              TextField(controller: descController, decoration: const InputDecoration(labelText: 'Description')),
+              TextField(
+                  controller: descController,
+                  decoration: const InputDecoration(labelText: 'Description')),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
-                value: category,
+                initialValue: category,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: const [
-                  DropdownMenuItem(value: 'college', child: Text('College / University')),
-                  DropdownMenuItem(value: 'office', child: Text('Office / Tech Park')),
-                  DropdownMenuItem(value: 'neighborhood', child: Text('Neighborhood')),
+                  DropdownMenuItem(
+                      value: 'college', child: Text('College / University')),
+                  DropdownMenuItem(
+                      value: 'office', child: Text('Office / Tech Park')),
+                  DropdownMenuItem(
+                      value: 'neighborhood', child: Text('Neighborhood')),
                 ],
-                onChanged: (val) => setDlgState(() => category = val ?? 'college'),
+                onChanged: (val) =>
+                    setDlgState(() => category = val ?? 'college'),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
               onPressed: () async {
                 if (nameController.text.trim().isEmpty) return;
                 try {
@@ -92,11 +97,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     'description': descController.text.trim(),
                     'category': category,
                   });
-                  Navigator.pop(context);
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
                   _loadData();
                 } catch (_) {}
               },
-              child: const Text('Create', style: TextStyle(color: Colors.white)),
+              child:
+                  const Text('Create', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -107,7 +114,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
-    final myReferralCode = 'CHALO-${user?.fullName.split(" ").first.toUpperCase() ?? "USER"}26';
+    final myReferralCode =
+        'CHALO-${user?.fullName.split(" ").first.toUpperCase() ?? "USER"}26';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Communities & Circles')),
@@ -133,19 +141,26 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                         children: [
                           const Row(
                             children: [
-                              Icon(Icons.card_giftcard, color: Colors.white, size: 22),
+                              Icon(Icons.card_giftcard,
+                                  color: Colors.white, size: 22),
                               SizedBox(width: 8),
-                              Text('Invite Friends, Earn ₹50 Ride Credit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                              Text('Invite Friends, Earn ₹50 Ride Credit',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15)),
                             ],
                           ),
                           const SizedBox(height: 8),
                           const Text(
                             'Share your unique code with college or office friends. When they complete their first ride, both get ₹50 credit.',
-                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                            style:
+                                TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                           const SizedBox(height: 14),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
@@ -153,8 +168,15 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(myReferralCode, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, color: AppColors.primary)),
-                                const Text('Tap to copy', style: TextStyle(fontSize: 11, color: AppColors.textSecondaryLight)),
+                                Text(myReferralCode,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1,
+                                        color: AppColors.primary)),
+                                const Text('Tap to copy',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.textSecondaryLight)),
                               ],
                             ),
                           ),
@@ -167,7 +189,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Verified Campus & Office Circles', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const Text('Verified Campus & Office Circles',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
                         IconButton(
                           icon: const Icon(Icons.add, color: AppColors.primary),
                           onPressed: _showCreateCommunityDialog,
@@ -190,38 +214,56 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
-                                      child: Text(c['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                      child: Text(c['name'] ?? '',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15)),
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: AppColors.tagBg,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         (c['category'] ?? '').toUpperCase(),
-                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.tagText),
+                                        style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.tagText),
                                       ),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(c['description'] ?? '', style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight)),
+                                Text(c['description'] ?? '',
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.textSecondaryLight)),
                                 const SizedBox(height: 12),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('${c['member_count'] ?? 1} Members', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    Text('${c['member_count'] ?? 1} Members',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600)),
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.primary,
                                         minimumSize: const Size(80, 32),
                                       ),
                                       onPressed: () => _joinCommunity(c['id']),
-                                      child: const Text('Join', style: TextStyle(color: Colors.white, fontSize: 12)),
+                                      child: const Text('Join',
+                                          style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12)),
                                     ),
                                   ],
                                 ),

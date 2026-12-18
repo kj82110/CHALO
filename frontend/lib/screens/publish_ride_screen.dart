@@ -135,7 +135,7 @@ class _PublishRideScreenState extends ConsumerState<PublishRideScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.warning.withOpacity(0.12),
+                    color: AppColors.warning.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
@@ -154,7 +154,7 @@ class _PublishRideScreenState extends ConsumerState<PublishRideScreen> {
                 )
               else
                 DropdownButtonFormField<int>(
-                  value: _selectedVehicleId,
+                  initialValue: _selectedVehicleId,
                   decoration: const InputDecoration(labelText: 'Select Vehicle', prefixIcon: Icon(Icons.directions_car)),
                   items: _vehicles.map<DropdownMenuItem<int>>((v) {
                     return DropdownMenuItem<int>(
@@ -224,7 +224,7 @@ class _PublishRideScreenState extends ConsumerState<PublishRideScreen> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int>(
-                      value: _seats,
+                      initialValue: _seats,
                       decoration: const InputDecoration(labelText: 'Available Seats'),
                       items: [1, 2, 3, 4, 5, 6].map((s) => DropdownMenuItem(value: s, child: Text('$s seat(s)'))).toList(),
                       onChanged: (val) => setState(() => _seats = val ?? 3),

@@ -356,6 +356,7 @@ def seed():
     db.add(ra1)
 
     db.commit()
+    db.close()
     print("CHALO Database Seeded Successfully with rich sample accounts, rides, bookings, and communities!")
 
 if __name__ == "__main__":

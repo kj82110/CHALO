@@ -1,9 +1,14 @@
+from contextlib import asynccontextmanager
+import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+
+logger = logging.getLogger("chalo.api")
 from backend.app.core.config import settings
-from backend.app.core.database import engine, Base
+from backend.app.core.database import engine, Base, SessionLocal
 import backend.app.models
+from backend.app.models.user import User
 
 # Routers
 from backend.app.api.auth import router as auth_router
@@ -22,10 +27,28 @@ from backend.app.api.reviews import router as reviews_router
 from backend.app.api.ai import router as ai_router
 from backend.app.api.admin import router as admin_router
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        if db.query(User).count() == 0:
+            db.close()
+            from backend.seed_data import seed
+            seed()
+        else:
+            db.close()
+    except Exception:
+        db.close()
+        logger.exception("Error during startup database initialization")
+    yield
+
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="CHALO Smart AI-Powered Carpooling and Ride-sharing Platform Backend API"
+    description="CHALO Smart AI-Powered Carpooling and Ride-sharing Platform Backend API",
+    lifespan=lifespan,
 )
 
 # CORS middleware
@@ -40,9 +63,10 @@ app.add_middleware(
 # Exception handlers
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
     return JSONResponse(
         status_code=500,
-        content={"detail": f"Internal server error: {str(exc)}"}
+        content={"detail": "Internal server error. Please try again later."}
     )
 
 # Include API Routers

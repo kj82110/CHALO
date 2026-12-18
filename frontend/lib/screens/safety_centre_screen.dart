@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:chalo/core/constants/app_colors.dart';
 import 'package:chalo/core/network/api_client.dart';
-import 'package:chalo/widgets/app_button.dart';
 import 'package:chalo/models/safety_model.dart';
 
 class SafetyCentreScreen extends ConsumerStatefulWidget {
@@ -43,12 +42,16 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('CONFIRM EMERGENCY SOS 🚨', style: TextStyle(color: AppColors.sosRed, fontWeight: FontWeight.bold)),
+        title: const Text('CONFIRM EMERGENCY SOS 🚨',
+            style: TextStyle(
+                color: AppColors.sosRed, fontWeight: FontWeight.bold)),
         content: const Text(
           'This will log an emergency event with your live GPS coordinates and notify your registered emergency contacts.\n\nFor immediate life-threatening danger, dial 112 directly.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.sosRed),
             onPressed: () async {
@@ -63,7 +66,9 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
                 });
               } catch (_) {}
             },
-            child: const Text('ACTIVATE SOS NOW', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text('ACTIVATE SOS NOW',
+                style: TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -90,35 +95,52 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Contact Name')),
+              TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Contact Name')),
               const SizedBox(height: 10),
-              TextField(controller: phoneController, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone Number')),
+              TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Phone Number')),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
-                value: rel,
+                initialValue: rel,
                 decoration: const InputDecoration(labelText: 'Relationship'),
-                items: ['Family', 'Friend', 'Colleague', 'Guardian'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+                items: ['Family', 'Friend', 'Colleague', 'Guardian']
+                    .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                    .toList(),
                 onChanged: (val) => setDlgState(() => rel = val ?? 'Family'),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
               onPressed: () async {
-                if (nameController.text.trim().isEmpty || phoneController.text.trim().isEmpty) return;
+                if (nameController.text.trim().isEmpty ||
+                    phoneController.text.trim().isEmpty) {
+                  return;
+                }
                 try {
-                  await ApiClient().dio.post('/safety/emergency-contacts', data: {
+                  await ApiClient()
+                      .dio
+                      .post('/safety/emergency-contacts', data: {
                     'name': nameController.text.trim(),
                     'phone': phoneController.text.trim(),
                     'relationship_type': rel,
                   });
-                  Navigator.pop(context);
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
                   _fetchContacts();
                 } catch (_) {}
               },
-              child: const Text('Save Contact', style: TextStyle(color: Colors.white)),
+              child: const Text('Save Contact',
+                  style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -141,9 +163,9 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: AppColors.sosRed.withOpacity(0.08),
+                  color: AppColors.sosRed.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.sosRed.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.sosRed.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   children: [
@@ -158,7 +180,7 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.sosRed.withOpacity(0.4),
+                              color: AppColors.sosRed.withValues(alpha: 0.4),
                               blurRadius: 20,
                               offset: const Offset(0, 6),
                             )
@@ -167,25 +189,34 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
                         child: const Center(
                           child: Text(
                             'SOS',
-                            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 2),
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      _isSosTriggered ? '🚨 SOS ACTIVE - Alert Logged' : 'Tap to Trigger Emergency SOS',
+                      _isSosTriggered
+                          ? '🚨 SOS ACTIVE - Alert Logged'
+                          : 'Tap to Trigger Emergency SOS',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: _isSosTriggered ? AppColors.sosRed : AppColors.textPrimaryLight,
+                        color: _isSosTriggered
+                            ? AppColors.sosRed
+                            : AppColors.textPrimaryLight,
                       ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
                       'Shares your live coordinates with emergency contacts and generates incident record.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondaryLight),
                     ),
                   ],
                 ),
@@ -195,13 +226,22 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
               // National Helpline 112 Card
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(backgroundColor: Color(0xFFFFEBEE), child: Icon(Icons.phone_in_talk, color: AppColors.sosRed)),
-                  title: const Text('National Emergency Helpline: 112', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  subtitle: const Text('Police • Ambulance • Fire Services across India'),
+                  leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFFFEBEE),
+                      child:
+                          Icon(Icons.phone_in_talk, color: AppColors.sosRed)),
+                  title: const Text('National Emergency Helpline: 112',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  subtitle: const Text(
+                      'Police • Ambulance • Fire Services across India'),
                   trailing: ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.sosRed, minimumSize: const Size(70, 34)),
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.sosRed,
+                        minimumSize: const Size(70, 34)),
                     onPressed: _callHelpline,
-                    child: const Text('Call', style: TextStyle(color: Colors.white, fontSize: 12)),
+                    child: const Text('Call',
+                        style: TextStyle(color: Colors.white, fontSize: 12)),
                   ),
                 ),
               ),
@@ -211,9 +251,12 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Emergency Contacts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const Text('Emergency Contacts',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   IconButton(
-                    icon: const Icon(Icons.person_add_alt_1, color: AppColors.primary),
+                    icon: const Icon(Icons.person_add_alt_1,
+                        color: AppColors.primary),
                     onPressed: _showAddContactDialog,
                   ),
                 ],
@@ -226,11 +269,12 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withOpacity(0.08),
+                    color: Colors.grey.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Center(
-                    child: Text('No emergency contacts added yet. Tap + to add trusted contacts.'),
+                    child: Text(
+                        'No emergency contacts added yet. Tap + to add trusted contacts.'),
                   ),
                 )
               else
@@ -244,13 +288,18 @@ class _SafetyCentreScreenState extends ConsumerState<SafetyCentreScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: AppColors.primary.withOpacity(0.12),
-                          child: const Icon(Icons.shield, color: AppColors.primary, size: 20),
+                          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                          child: const Icon(Icons.shield,
+                              color: AppColors.primary, size: 20),
                         ),
-                        title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('+91 ${c.phone} • ${c.relationshipType}'),
+                        title: Text(c.name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle:
+                            Text('+91 ${c.phone} • ${c.relationshipType}'),
                         trailing: IconButton(
-                          icon: const Icon(Icons.call, color: AppColors.primary, size: 20),
+                          icon: const Icon(Icons.call,
+                              color: AppColors.primary, size: 20),
                           onPressed: () async {
                             final uri = Uri.parse('tel:${c.phone}');
                             if (await canLaunchUrl(uri)) await launchUrl(uri);

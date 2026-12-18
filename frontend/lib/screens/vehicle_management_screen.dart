@@ -3,16 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/constants/app_colors.dart';
 import 'package:chalo/core/network/api_client.dart';
 import 'package:chalo/widgets/status_badge.dart';
-import 'package:chalo/widgets/app_button.dart';
 
 class VehicleManagementScreen extends ConsumerStatefulWidget {
   const VehicleManagementScreen({super.key});
 
   @override
-  ConsumerState<VehicleManagementScreen> createState() => _VehicleManagementScreenState();
+  ConsumerState<VehicleManagementScreen> createState() =>
+      _VehicleManagementScreenState();
 }
 
-class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScreen> {
+class _VehicleManagementScreenState
+    extends ConsumerState<VehicleManagementScreen> {
   List<dynamic> _vehicles = [];
   Map<String, dynamic>? _driverVerif;
   bool _isLoading = true;
@@ -28,7 +29,8 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
       final vRes = await ApiClient().dio.get('/vehicles');
       dynamic dVerif;
       try {
-        final dRes = await ApiClient().dio.get('/vehicles/driver-verification/status');
+        final dRes =
+            await ApiClient().dio.get('/vehicles/driver-verification/status');
         dVerif = dRes.data;
       } catch (_) {}
 
@@ -59,37 +61,58 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: makeController, decoration: const InputDecoration(labelText: 'Make / Brand')),
+                TextField(
+                    controller: makeController,
+                    decoration:
+                        const InputDecoration(labelText: 'Make / Brand')),
                 const SizedBox(height: 10),
-                TextField(controller: modelController, decoration: const InputDecoration(labelText: 'Model')),
+                TextField(
+                    controller: modelController,
+                    decoration: const InputDecoration(labelText: 'Model')),
                 const SizedBox(height: 10),
                 TextField(
                   controller: plateController,
-                  decoration: const InputDecoration(labelText: 'Registration Plate (e.g. PB08AB1234)'),
+                  decoration: const InputDecoration(
+                      labelText: 'Registration Plate (e.g. PB08AB1234)'),
                   textCapitalization: TextCapitalization.characters,
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: TextField(controller: yearController, decoration: const InputDecoration(labelText: 'Year'))),
+                    Expanded(
+                        child: TextField(
+                            controller: yearController,
+                            decoration:
+                                const InputDecoration(labelText: 'Year'))),
                     const SizedBox(width: 10),
-                    Expanded(child: TextField(controller: colorController, decoration: const InputDecoration(labelText: 'Color'))),
+                    Expanded(
+                        child: TextField(
+                            controller: colorController,
+                            decoration:
+                                const InputDecoration(labelText: 'Color'))),
                   ],
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<int>(
-                  value: seats,
-                  decoration: const InputDecoration(labelText: 'Passenger Seats'),
-                  items: [1, 2, 3, 4, 5, 6].map((s) => DropdownMenuItem(value: s, child: Text('$s passenger seats'))).toList(),
+                  initialValue: seats,
+                  decoration:
+                      const InputDecoration(labelText: 'Passenger Seats'),
+                  items: [1, 2, 3, 4, 5, 6]
+                      .map((s) => DropdownMenuItem(
+                          value: s, child: Text('$s passenger seats')))
+                      .toList(),
                   onChanged: (val) => setDlgState(() => seats = val ?? 4),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
               onPressed: () async {
                 if (plateController.text.trim().isEmpty) return;
                 try {
@@ -103,15 +126,20 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
                     'seating_capacity': seats + 1,
                     'available_passenger_seats': seats,
                   });
-                  Navigator.pop(context);
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
                   _loadData();
                 } catch (e) {
+                  if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Registration plate duplicate or invalid data')),
+                    const SnackBar(
+                        content: Text(
+                            'Registration plate duplicate or invalid data')),
                   );
                 }
               },
-              child: const Text('Save Vehicle', style: TextStyle(color: Colors.white)),
+              child: const Text('Save Vehicle',
+                  style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -123,26 +151,35 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
     final dlController = TextEditingController(text: 'DL-08-2022009876');
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dlgCtx) => AlertDialog(
         title: const Text('Driver License Verification'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Submit your official Indian driving licence number for administrator verification.'),
+            const Text(
+                'Submit your official Indian driving licence number for administrator verification.'),
             const SizedBox(height: 14),
-            TextField(controller: dlController, decoration: const InputDecoration(labelText: 'Driving Licence Number')),
+            TextField(
+                controller: dlController,
+                decoration:
+                    const InputDecoration(labelText: 'Driving Licence Number')),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dlgCtx),
+              child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
             onPressed: () async {
               try {
-                await ApiClient().dio.post('/vehicles/driver-verification', data: {
+                await ApiClient()
+                    .dio
+                    .post('/vehicles/driver-verification', data: {
                   'license_number': dlController.text.trim(),
                 });
-                Navigator.pop(context);
+                if (!dlgCtx.mounted) return;
+                Navigator.pop(dlgCtx);
                 _loadData();
               } catch (_) {}
             },
@@ -179,8 +216,13 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Driving Licence Verification', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                              StatusBadge(status: _driverVerif?['review_status'] ?? 'not_submitted'),
+                              const Text('Driving Licence Verification',
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold)),
+                              StatusBadge(
+                                  status: _driverVerif?['review_status'] ??
+                                      'not_submitted'),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -188,12 +230,16 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
                             _driverVerif != null
                                 ? 'Licence: ${_driverVerif!['license_number']}'
                                 : 'No licence submitted yet. Submit to become an approved driver.',
-                            style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
+                            style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.textSecondaryLight),
                           ),
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             icon: const Icon(Icons.badge_outlined, size: 16),
-                            label: Text(_driverVerif == null ? 'Submit Licence' : 'Update Licence Details'),
+                            label: Text(_driverVerif == null
+                                ? 'Submit Licence'
+                                : 'Update Licence Details'),
                             onPressed: _showDriverVerifDialog,
                           ),
                         ],
@@ -205,11 +251,18 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Registered Vehicles', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const Text('Registered Vehicles',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, minimumSize: const Size(110, 36)),
-                          icon: const Icon(Icons.add, size: 16, color: Colors.white),
-                          label: const Text('Add Vehicle', style: TextStyle(fontSize: 12, color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              minimumSize: const Size(110, 36)),
+                          icon: const Icon(Icons.add,
+                              size: 16, color: Colors.white),
+                          label: const Text('Add Vehicle',
+                              style:
+                                  TextStyle(fontSize: 12, color: Colors.white)),
                           onPressed: _showAddVehicleDialog,
                         ),
                       ],
@@ -233,11 +286,19 @@ class _VehicleManagementScreenState extends ConsumerState<VehicleManagementScree
                             child: ListTile(
                               leading: const CircleAvatar(
                                 backgroundColor: AppColors.tagBg,
-                                child: Icon(Icons.directions_car, color: AppColors.primary),
+                                child: Icon(Icons.directions_car,
+                                    color: AppColors.primary),
                               ),
-                              title: Text('${v['make']} ${v['model']} (${v['year']})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text('Plate: ${v['license_plate']} • ${v['available_passenger_seats']} seats'),
-                              trailing: StatusBadge(status: v['is_verified'] == true ? 'approved' : 'pending'),
+                              title: Text(
+                                  '${v['make']} ${v['model']} (${v['year']})',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              subtitle: Text(
+                                  'Plate: ${v['license_plate']} • ${v['available_passenger_seats']} seats'),
+                              trailing: StatusBadge(
+                                  status: v['is_verified'] == true
+                                      ? 'approved'
+                                      : 'pending'),
                             ),
                           );
                         },

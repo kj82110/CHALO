@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/constants/app_colors.dart';
 import 'package:chalo/providers/rides_provider.dart';
 import 'package:chalo/widgets/ride_card.dart';
+import 'package:chalo/screens/ride_details_screen.dart';
 import 'package:chalo/screens/search_rides_screen.dart';
 
 class PassengerDashboardScreen extends ConsumerStatefulWidget {
@@ -104,7 +105,15 @@ class _PassengerDashboardScreenState extends ConsumerState<PassengerDashboardScr
                       ride: match.ride,
                       matchScore: match.matchScore,
                       matchExplanation: match.matchExplanation,
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                RideDetailsScreen(ride: match.ride),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),

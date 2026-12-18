@@ -64,7 +64,7 @@ class RideCard extends StatelessWidget {
                   Column(
                     children: [
                       const Icon(Icons.circle, size: 12, color: AppColors.primary),
-                      Container(width: 2, height: 26, color: AppColors.primary.withOpacity(0.4)),
+                      Container(width: 2, height: 26, color: AppColors.primary.withValues(alpha: 0.4)),
                       const Icon(Icons.location_on, size: 14, color: AppColors.error),
                     ],
                   ),
@@ -101,7 +101,7 @@ class RideCard extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 14,
-                        backgroundColor: AppColors.primary.withOpacity(0.15),
+                        backgroundColor: AppColors.primary.withValues(alpha: 0.15),
                         child: Text(
                           ride.driver?.fullName.isNotEmpty == true ? ride.driver!.fullName[0] : 'D',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
@@ -138,9 +138,9 @@ class RideCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.accentLight.withOpacity(0.6),
+                    color: AppColors.accentLight.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.accent.withOpacity(0.3)),
+                    border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [

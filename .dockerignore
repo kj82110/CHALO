@@ -1,0 +1,17 @@
+.git/
+.gitignore
+.idea/
+.vscode/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+backend/venv/
+backend/data/*.db
+backend/data/test_*.db
+frontend/
+JalRakshak_AI_CA3_Project/
+*.apk
+*.pdf
+*.docx
+.env

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,7 +19,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  
+
   int? _conversationId;
   List<MessageModel> _messages = [];
   bool _isLoading = true;
@@ -51,7 +50,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _loadMessages() async {
     if (_conversationId == null) return;
     try {
-      final res = await ApiClient().dio.get('/chat/conversations/$_conversationId/messages');
+      final res = await ApiClient()
+          .dio
+          .get('/chat/conversations/$_conversationId/messages');
       final list = (res.data as List<dynamic>)
           .map((m) => MessageModel.fromJson(m))
           .toList();
@@ -111,7 +112,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ? const Center(
                           child: Text(
                             'No messages yet. Send a message to coordinate your ride!',
-                            style: TextStyle(color: AppColors.textSecondaryLight),
+                            style:
+                                TextStyle(color: AppColors.textSecondaryLight),
                           ),
                         )
                       : ListView.builder(
@@ -121,16 +123,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           itemBuilder: (ctx, idx) {
                             final m = _messages[idx];
                             final isMe = (m.senderId == currentUserId);
-                            final timeStr = DateFormat('hh:mm a').format(m.createdAt);
+                            final timeStr =
+                                DateFormat('hh:mm a').format(m.createdAt);
 
                             return Align(
-                              alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                              alignment: isMe
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
                               child: Container(
                                 margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                                constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.of(context).size.width *
+                                            0.75),
                                 decoration: BoxDecoration(
-                                  color: isMe ? AppColors.primary : Theme.of(context).cardColor,
+                                  color: isMe
+                                      ? AppColors.primary
+                                      : Theme.of(context).cardColor,
                                   borderRadius: BorderRadius.only(
                                     topLeft: const Radius.circular(16),
                                     topRight: const Radius.circular(16),
@@ -139,26 +150,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withOpacity(0.04),
+                                      color: Colors.black.withValues(alpha: 0.04),
                                       blurRadius: 4,
                                       offset: const Offset(0, 2),
                                     )
                                   ],
                                 ),
                                 child: Column(
-                                  crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                                  crossAxisAlignment: isMe
+                                      ? CrossAxisAlignment.end
+                                      : CrossAxisAlignment.start,
                                   children: [
                                     if (!isMe && m.senderName != null) ...[
                                       Text(
                                         m.senderName!,
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primary),
                                       ),
                                       const SizedBox(height: 2),
                                     ],
                                     Text(
                                       m.messageText,
                                       style: TextStyle(
-                                        color: isMe ? Colors.white : Theme.of(context).textTheme.bodyLarge?.color,
+                                        color: isMe
+                                            ? Colors.white
+                                            : Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge
+                                                ?.color,
                                         fontSize: 14,
                                       ),
                                     ),
@@ -167,7 +188,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                       timeStr,
                                       style: TextStyle(
                                         fontSize: 10,
-                                        color: isMe ? Colors.white.withOpacity(0.7) : AppColors.textSecondaryLight,
+                                        color: isMe
+                                            ? Colors.white.withValues(alpha: 0.7)
+                                            : AppColors.textSecondaryLight,
                                       ),
                                     ),
                                   ],
@@ -183,7 +206,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                border: const Border(top: BorderSide(color: AppColors.borderLight)),
+                border:
+                    const Border(top: BorderSide(color: AppColors.borderLight)),
               ),
               child: Row(
                 children: [
@@ -193,14 +217,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       decoration: const InputDecoration(
                         hintText: 'Type a message...',
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         border: InputBorder.none,
                       ),
                       onSubmitted: (_) => _sendMessage(),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.send_rounded, color: AppColors.primary),
+                    icon: const Icon(Icons.send_rounded,
+                        color: AppColors.primary),
                     onPressed: _sendMessage,
                   ),
                 ],

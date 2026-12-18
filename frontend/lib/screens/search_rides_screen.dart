@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/constants/app_colors.dart';
 import 'package:chalo/providers/rides_provider.dart';
 import 'package:chalo/widgets/ride_card.dart';
-import 'package:chalo/widgets/app_button.dart';
 import 'package:chalo/screens/ride_details_screen.dart';
 
 class SearchRidesScreen extends ConsumerStatefulWidget {
@@ -14,28 +13,29 @@ class SearchRidesScreen extends ConsumerStatefulWidget {
 }
 
 class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
-  final _pickupController = TextEditingController(text: 'Phagwara (LPU Main Gate)');
+  final _pickupController =
+      TextEditingController(text: 'Phagwara (LPU Main Gate)');
   final _destController = TextEditingController(text: 'Chandigarh Sector 17');
-  
+
   double _pickupLat = 31.2240;
   double _pickupLng = 75.7708;
   double _destLat = 30.7398;
   double _destLng = 76.7827;
-  
+
   int _seatsNeeded = 1;
   bool _womenOnlyFilter = false;
   bool _acFilter = false;
 
   void _performSearch() {
     ref.read(ridesProvider.notifier).searchAndMatchRides(
-      pickupLat: _pickupLat,
-      pickupLng: _pickupLng,
-      destLat: _destLat,
-      destLng: _destLng,
-      seatsNeeded: _seatsNeeded,
-      womenOnly: _womenOnlyFilter ? true : null,
-      hasAc: _acFilter ? true : null,
-    );
+          pickupLat: _pickupLat,
+          pickupLng: _pickupLng,
+          destLat: _destLat,
+          destLng: _destLng,
+          seatsNeeded: _seatsNeeded,
+          womenOnly: _womenOnlyFilter ? true : null,
+          hasAc: _acFilter ? true : null,
+        );
   }
 
   void _swapLocations() {
@@ -68,7 +68,8 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                border: const Border(bottom: BorderSide(color: AppColors.borderLight)),
+                border: const Border(
+                    bottom: BorderSide(color: AppColors.borderLight)),
               ),
               child: Column(
                 children: [
@@ -76,9 +77,14 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                     children: [
                       Column(
                         children: [
-                          const Icon(Icons.circle, size: 12, color: AppColors.primary),
-                          Container(width: 2, height: 32, color: AppColors.primary.withOpacity(0.3)),
-                          const Icon(Icons.location_on, size: 14, color: AppColors.error),
+                          const Icon(Icons.circle,
+                              size: 12, color: AppColors.primary),
+                          Container(
+                              width: 2,
+                              height: 32,
+                              color: AppColors.primary.withValues(alpha: 0.3)),
+                          const Icon(Icons.location_on,
+                              size: 14, color: AppColors.error),
                         ],
                       ),
                       const SizedBox(width: 12),
@@ -87,20 +93,24 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                           children: [
                             TextField(
                               controller: _pickupController,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600),
                               decoration: const InputDecoration(
                                 isDense: true,
-                                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
                                 hintText: 'Enter Pickup Location',
                               ),
                             ),
                             const SizedBox(height: 8),
                             TextField(
                               controller: _destController,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600),
                               decoration: const InputDecoration(
                                 isDense: true,
-                                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
                                 hintText: 'Enter Destination',
                               ),
                             ),
@@ -108,7 +118,8 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.swap_vert, color: AppColors.primary),
+                        icon: const Icon(Icons.swap_vert,
+                            color: AppColors.primary),
                         onPressed: _swapLocations,
                       ),
                     ],
@@ -122,7 +133,8 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                       children: [
                         FilterChip(
                           selected: _seatsNeeded > 1,
-                          label: Text('$_seatsNeeded Seat${_seatsNeeded > 1 ? "s" : ""}'),
+                          label: Text(
+                              '$_seatsNeeded Seat${_seatsNeeded > 1 ? "s" : ""}'),
                           onSelected: (_) {
                             setState(() {
                               _seatsNeeded = (_seatsNeeded % 4) + 1;
@@ -134,7 +146,7 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                         FilterChip(
                           selected: _womenOnlyFilter,
                           label: const Text('Women-Only 👩'),
-                          selectedColor: AppColors.primary.withOpacity(0.15),
+                          selectedColor: AppColors.primary.withValues(alpha: 0.15),
                           onSelected: (val) {
                             setState(() => _womenOnlyFilter = val);
                             _performSearch();
@@ -144,7 +156,7 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                         FilterChip(
                           selected: _acFilter,
                           label: const Text('AC Only ❄️'),
-                          selectedColor: AppColors.primary.withOpacity(0.15),
+                          selectedColor: AppColors.primary.withValues(alpha: 0.15),
                           onSelected: (val) {
                             setState(() => _acFilter = val);
                             _performSearch();
@@ -166,11 +178,19 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.directions_car_filled_outlined, size: 64, color: Colors.grey.withOpacity(0.4)),
+                              Icon(Icons.directions_car_filled_outlined,
+                                  size: 64,
+                                  color: Colors.grey.withValues(alpha: 0.4)),
                               const SizedBox(height: 12),
-                              const Text('No rides matching this corridor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              const Text('No rides matching this corridor',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold)),
                               const SizedBox(height: 6),
-                              const Text('Try adjusting your detour threshold or schedule', style: TextStyle(color: AppColors.textSecondaryLight)),
+                              const Text(
+                                  'Try adjusting your detour threshold or schedule',
+                                  style: TextStyle(
+                                      color: AppColors.textSecondaryLight)),
                             ],
                           ),
                         )
@@ -186,7 +206,9 @@ class _SearchRidesScreenState extends ConsumerState<SearchRidesScreen> {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => RideDetailsScreen(ride: match.ride)),
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          RideDetailsScreen(ride: match.ride)),
                                 );
                               },
                             );

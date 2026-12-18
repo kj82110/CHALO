@@ -160,8 +160,18 @@ def verify_otp(verify_in: OtpVerify, db: Session = Depends(get_db)):
     if otp_record.expires_at < datetime.utcnow():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OTP has expired. Please request a new one.")
 
-    # Match code or accept dev default if simulated mode
-    if otp_record.otp_code != verify_in.otp_code and verify_in.otp_code != settings.SIMULATED_DEFAULT_OTP:
+    if otp_record.attempts_count >= 5:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many invalid OTP attempts. Please request a new OTP."
+        )
+
+    # Match code or accept dev default only when simulated mode is active
+    is_valid_otp = (
+        otp_record.otp_code == verify_in.otp_code
+        or (settings.SIMULATED_OTP_MODE and verify_in.otp_code == settings.SIMULATED_DEFAULT_OTP)
+    )
+    if not is_valid_otp:
         otp_record.attempts_count += 1
         db.commit()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OTP code")
@@ -191,7 +201,11 @@ def reset_password(reset_in: PasswordReset, db: Session = Depends(get_db)):
     if not otp_record or otp_record.expires_at < datetime.utcnow():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired OTP for password reset")
 
-    if otp_record.otp_code != reset_in.otp_code and reset_in.otp_code != settings.SIMULATED_DEFAULT_OTP:
+    is_valid_reset_otp = (
+        otp_record.otp_code == reset_in.otp_code
+        or (settings.SIMULATED_OTP_MODE and reset_in.otp_code == settings.SIMULATED_DEFAULT_OTP)
+    )
+    if not is_valid_reset_otp:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid OTP code")
 
     user = db.query(User).filter(

@@ -138,7 +138,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                       final isActive = u['is_active'] ?? true;
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: AppColors.primary.withOpacity(0.12),
+                          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                           child: Text(u['full_name'] != null ? u['full_name'][0] : 'U'),
                         ),
                         title: Text(u['full_name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -181,9 +181,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

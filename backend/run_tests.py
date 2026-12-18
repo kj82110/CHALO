@@ -1,3 +1,4 @@
+import shutil
 import sys
 import os
 from datetime import datetime, timedelta
@@ -35,6 +36,11 @@ def run_all_tests():
     print("=" * 70)
     print("CHALO AUTOMATED TEST SUITE: EXECUTION START")
     print("=" * 70)
+
+    db_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "chalo.db")
+    backup_file = db_file + ".test_backup"
+    if os.path.exists(db_file):
+        shutil.copy2(db_file, backup_file)
 
     db = SessionLocal()
     passed = 0
@@ -259,6 +265,9 @@ def run_all_tests():
         failed += 1
     finally:
         db.close()
+        engine.dispose()
+        if os.path.exists(backup_file):
+            shutil.move(backup_file, db_file)
 
     print("\n" + "=" * 70)
     print(f"AUTOMATED TEST RESULTS: {passed} PASSED, {failed} FAILED (TOTAL: {passed + failed})")

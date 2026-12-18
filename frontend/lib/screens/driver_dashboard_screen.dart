@@ -5,6 +5,7 @@ import 'package:chalo/providers/rides_provider.dart';
 import 'package:chalo/providers/bookings_provider.dart';
 import 'package:chalo/widgets/ride_card.dart';
 import 'package:chalo/screens/publish_ride_screen.dart';
+import 'package:chalo/screens/ride_details_screen.dart';
 import 'package:chalo/screens/vehicle_management_screen.dart';
 
 class DriverDashboardScreen extends ConsumerStatefulWidget {
@@ -87,7 +88,46 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
                   itemCount: ridesState.myPublishedRides.length,
                   itemBuilder: (ctx, idx) {
                     final r = ridesState.myPublishedRides[idx];
-                    return RideCard(ride: r, onTap: () {});
+                    return Column(
+                      children: [
+                        RideCard(
+                          ride: r,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => RideDetailsScreen(ride: r),
+                              ),
+                            );
+                          },
+                        ),
+                        if (r.status == 'published')
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.cancel_outlined,
+                                  size: 16, color: AppColors.error),
+                              label: const Text('Cancel Ride',
+                                  style: TextStyle(
+                                      color: AppColors.error, fontSize: 12)),
+                              onPressed: () async {
+                                final ok = await ref
+                                    .read(ridesProvider.notifier)
+                                    .cancelRide(r.id,
+                                        reason: 'Cancelled by driver');
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(ok
+                                        ? 'Ride cancelled.'
+                                        : 'Failed to cancel ride.'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    );
                   },
                 ),
             ],
@@ -101,9 +141,9 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

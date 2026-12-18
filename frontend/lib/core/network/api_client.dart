@@ -6,8 +6,11 @@ class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
 
+  static const String _envApiBaseUrl =
+      String.fromEnvironment('API_BASE_URL', defaultValue: '');
+
   late Dio dio;
-  String _baseUrl = "http://127.0.0.1:8000/api";
+  String _baseUrl = 'http://127.0.0.1:8000/api';
 
   String get baseUrl => _baseUrl;
 
@@ -35,7 +38,8 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (DioException error, handler) {
-          debugPrint("[API ERROR] ${error.requestOptions.path}: ${error.response?.statusCode} - ${error.message}");
+          debugPrint(
+              '[API ERROR] ${error.requestOptions.path}: ${error.response?.statusCode} - ${error.message}');
           return handler.next(error);
         },
       ),
@@ -43,16 +47,100 @@ class ApiClient {
   }
 
   void _initializeBaseUrl() {
+    if (_envApiBaseUrl.isNotEmpty) {
+      _baseUrl = normalizeApiUrl(_envApiBaseUrl);
+      return;
+    }
+
     if (kIsWeb) {
-      _baseUrl = "http://localhost:8000/api";
+      final appUri = Uri.base;
+      _baseUrl = Uri(
+        scheme: appUri.scheme,
+        host: appUri.host,
+        port: 8000,
+        path: '/api',
+      ).toString();
     } else {
-      // Default Android Emulator or fallback
-      _baseUrl = "http://10.0.2.2:8000/api";
+      // Uses 127.0.0.1:8000 for physical Android USB debugging via `adb reverse tcp:8000 tcp:8000`
+      // and Windows desktop; emulator users can switch to http://10.0.2.2:8000/api in settings.
+      _baseUrl = 'http://127.0.0.1:8000/api';
     }
   }
 
-  void setCustomBaseUrl(String newUrl) {
-    _baseUrl = newUrl;
-    dio.options.baseUrl = newUrl;
+  static String normalizeApiUrl(String rawUrl) {
+    var trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return 'http://127.0.0.1:8000/api';
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+      trimmed = 'http://$trimmed';
+    }
+    while (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+    if (!trimmed.endsWith('/api')) {
+      trimmed = '$trimmed/api';
+    }
+    return trimmed;
+  }
+
+  Future<void> loadSavedBaseUrl() async {
+    if (_envApiBaseUrl.isNotEmpty) return;
+    final saved = await StorageService.getApiBaseUrl();
+    if (saved != null && saved.trim().isNotEmpty) {
+      setCustomBaseUrl(saved, persist: false);
+    }
+  }
+
+  Future<void> setCustomBaseUrl(String newUrl, {bool persist = true}) async {
+    final normalized = normalizeApiUrl(newUrl);
+    _baseUrl = normalized;
+    dio.options.baseUrl = normalized;
+    if (persist) {
+      await StorageService.saveApiBaseUrl(normalized);
+    }
+  }
+
+  Future<void> resetBaseUrl() async {
+    await StorageService.clearApiBaseUrl();
+    _initializeBaseUrl();
+    dio.options.baseUrl = _baseUrl;
+  }
+
+  Future<bool> testHealth() async {
+    try {
+      final rootUrl = _baseUrl.endsWith('/api')
+          ? _baseUrl.substring(0, _baseUrl.length - 4)
+          : _baseUrl;
+      final res = await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      ).get('$rootUrl/health');
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static String extractErrorMessage(Object error, String fallback) {
+    if (error is DioException) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.receiveTimeout) {
+        return 'Cannot reach CHALO backend. Verify FastAPI is running and USB adb reverse / network URL is configured.';
+      }
+      final data = error.response?.data;
+      if (data is Map && data['detail'] != null) {
+        final detail = data['detail'];
+        if (detail is String) return detail;
+        if (detail is List && detail.isNotEmpty) {
+          final first = detail.first;
+          if (first is Map && first['msg'] != null) {
+            return first['msg'].toString();
+          }
+        }
+      }
+    }
+    return fallback;
   }
 }

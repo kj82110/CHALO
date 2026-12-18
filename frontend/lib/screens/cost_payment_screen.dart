@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:chalo/core/constants/app_colors.dart';
 import 'package:chalo/core/network/api_client.dart';
-import 'package:chalo/widgets/app_button.dart';
 
 class CostPaymentScreen extends StatefulWidget {
   const CostPaymentScreen({super.key});
@@ -64,18 +63,22 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.08),
+                  color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+                    Icon(Icons.info_outline,
+                        color: AppColors.primary, size: 20),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Standard Formula: (Distance / Mileage) × Fuel Price + Tolls. Evenly split among driver and passengers.',
-                        style: TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -90,7 +93,8 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
                     child: TextField(
                       controller: _distController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Distance (km)', suffixText: 'km'),
+                      decoration: const InputDecoration(
+                          labelText: 'Distance (km)', suffixText: 'km'),
                       onChanged: (_) => _calculate(),
                     ),
                   ),
@@ -99,7 +103,8 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
                     child: TextField(
                       controller: _mileageController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Mileage (km/L)', suffixText: 'km/L'),
+                      decoration: const InputDecoration(
+                          labelText: 'Mileage (km/L)', suffixText: 'km/L'),
                       onChanged: (_) => _calculate(),
                     ),
                   ),
@@ -113,7 +118,8 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
                     child: TextField(
                       controller: _fuelPriceController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Fuel Price (₹/L)', prefixText: '₹ '),
+                      decoration: const InputDecoration(
+                          labelText: 'Fuel Price (₹/L)', prefixText: '₹ '),
                       onChanged: (_) => _calculate(),
                     ),
                   ),
@@ -122,7 +128,8 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
                     child: TextField(
                       controller: _tollController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Tolls (₹)', prefixText: '₹ '),
+                      decoration: const InputDecoration(
+                          labelText: 'Tolls (₹)', prefixText: '₹ '),
                       onChanged: (_) => _calculate(),
                     ),
                   ),
@@ -131,15 +138,25 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
               const SizedBox(height: 12),
 
               DropdownButtonFormField<int>(
-                value: _passengerCount,
-                decoration: const InputDecoration(labelText: 'Co-Passengers sharing ride'),
-                items: [1, 2, 3, 4, 5].map((c) => DropdownMenuItem(value: c, child: Text('$c Passenger(s) (+ Driver)'))).toList(),
+                initialValue: _passengerCount,
+                decoration: const InputDecoration(
+                    labelText: 'Co-Passengers sharing ride'),
+                items: [1, 2, 3, 4, 5]
+                    .map((c) => DropdownMenuItem(
+                        value: c, child: Text('$c Passenger(s) (+ Driver)')))
+                    .toList(),
                 onChanged: (val) {
                   setState(() => _passengerCount = val ?? 3);
                   _calculate();
                 },
               ),
               const SizedBox(height: 24),
+
+              if (_isCalculating)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
 
               // Calculation Breakdown Card
               if (_calcResult != null) ...[
@@ -155,31 +172,44 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Calculated Fuel Cost:', style: TextStyle(fontSize: 14)),
-                          Text('₹${((_calcResult!["calculated_fuel_cost_paise"] ?? 0) / 100).toStringAsFixed(1)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          const Text('Calculated Fuel Cost:',
+                              style: TextStyle(fontSize: 14)),
+                          Text(
+                              '₹${((_calcResult!["calculated_fuel_cost_paise"] ?? 0) / 100).toStringAsFixed(1)}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
                         ],
                       ),
                       const SizedBox(height: 8),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Tolls & Parking:', style: TextStyle(fontSize: 14)),
-                          Text('₹${((_calcResult!["estimated_tolls_paise"] ?? 0) / 100).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          const Text('Tolls & Parking:',
+                              style: TextStyle(fontSize: 14)),
+                          Text(
+                              '₹${((_calcResult!["estimated_tolls_paise"] ?? 0) / 100).toStringAsFixed(0)}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
                         ],
                       ),
                       const Divider(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Total Journey Cost:', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                          Text('₹${((_calcResult!["total_estimated_cost_paise"] ?? 0) / 100).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          const Text('Total Journey Cost:',
+                              style: TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
+                          Text(
+                              '₹${((_calcResult!["total_estimated_cost_paise"] ?? 0) / 100).toStringAsFixed(0)}',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, fontSize: 16)),
                         ],
                       ),
                       const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.12),
+                          color: AppColors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -187,11 +217,16 @@ class _CostPaymentScreenState extends State<CostPaymentScreen> {
                           children: [
                             const Text(
                               'Fair Per-Seat Contribution:',
-                              style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary),
                             ),
                             Text(
                               '₹${((_calcResult!["per_passenger_contribution_paise"] ?? 0) / 100).toStringAsFixed(0)}',
-                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.primary),
+                              style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.primary),
                             ),
                           ],
                         ),

@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/storage/storage_service.dart';
 
 class ThemeNotifier extends StateNotifier<ThemeMode> {
+  bool _hasExplicitUpdate = false;
+
   ThemeNotifier() : super(ThemeMode.system) {
     _loadTheme();
   }
 
   Future<void> _loadTheme() async {
     final modeStr = await StorageService.getThemeMode();
+    if (_hasExplicitUpdate) return;
     if (modeStr == 'light') {
       state = ThemeMode.light;
     } else if (modeStr == 'dark') {
@@ -19,32 +22,15 @@ class ThemeNotifier extends StateNotifier<ThemeMode> {
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
+    _hasExplicitUpdate = true;
     state = mode;
-    final modeStr = mode == ThemeMode.light ? 'light' : (mode == ThemeMode.dark ? 'dark' : 'system');
+    final modeStr = mode == ThemeMode.light
+        ? 'light'
+        : (mode == ThemeMode.dark ? 'dark' : 'system');
     await StorageService.saveThemeMode(modeStr);
   }
 }
 
 final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((ref) {
   return ThemeNotifier();
-});
-
-class LanguageNotifier extends StateNotifier<String> {
-  LanguageNotifier() : super('en') {
-    _loadLanguage();
-  }
-
-  Future<void> _loadLanguage() async {
-    final lang = await StorageService.getLanguage();
-    state = lang;
-  }
-
-  Future<void> setLanguage(String langCode) async {
-    state = langCode;
-    await StorageService.saveLanguage(langCode);
-  }
-}
-
-final languageProvider = StateNotifierProvider<LanguageNotifier, String>((ref) {
-  return LanguageNotifier();
 });

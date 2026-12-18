@@ -6,6 +6,7 @@ class StorageService {
   static const String _keyUserJson = 'chalo_user_json';
   static const String _keyThemeMode = 'chalo_theme_mode';
   static const String _keyLanguage = 'chalo_language_code';
+  static const String _keyApiBaseUrl = 'chalo_api_base_url';
 
   static Future<void> saveTokens({required String accessToken, required String refreshToken}) async {
     final prefs = await SharedPreferences.getInstance();
@@ -51,6 +52,21 @@ class StorageService {
   static Future<String> getLanguage() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keyLanguage) ?? 'en';
+  }
+
+  static Future<void> saveApiBaseUrl(String url) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyApiBaseUrl, url);
+  }
+
+  static Future<String?> getApiBaseUrl() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyApiBaseUrl);
+  }
+
+  static Future<void> clearApiBaseUrl() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyApiBaseUrl);
   }
 
   static Future<void> clearAuth() async {

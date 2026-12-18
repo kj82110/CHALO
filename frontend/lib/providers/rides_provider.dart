@@ -46,7 +46,7 @@ class RidesNotifier extends StateNotifier<RidesState> {
   }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final queryParams = {
+      final Map<String, dynamic> queryParams = {
         'pickup_lat': pickupLat,
         'pickup_lng': pickupLng,
         'dest_lat': destLat,
@@ -56,7 +56,8 @@ class RidesNotifier extends StateNotifier<RidesState> {
       if (womenOnly != null) queryParams['women_only'] = womenOnly;
       if (hasAc != null) queryParams['has_ac'] = hasAc;
 
-      final res = await _api.dio.get('/search/match', queryParameters: queryParams);
+      final res =
+          await _api.dio.get('/search/match', queryParameters: queryParams);
       final list = (res.data as List<dynamic>)
           .map((m) => RideMatchModel.fromJson(m))
           .toList();
@@ -65,7 +66,8 @@ class RidesNotifier extends StateNotifier<RidesState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Unable to connect to search service. Showing offline routes.',
+        errorMessage:
+            'Unable to connect to search service. Showing offline routes.',
       );
     }
   }
@@ -92,7 +94,30 @@ class RidesNotifier extends StateNotifier<RidesState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to publish ride. Please check all details and try again.',
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Failed to publish ride. Please check all details and try again.',
+        ),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> cancelRide(int rideId, {String? reason}) async {
+    try {
+      await _api.dio.put(
+        '/rides/$rideId/cancel',
+        queryParameters:
+            reason != null && reason.isNotEmpty ? {'reason': reason} : null,
+      );
+      await fetchMyPublishedRides();
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Could not cancel ride right now.',
+        ),
       );
       return false;
     }

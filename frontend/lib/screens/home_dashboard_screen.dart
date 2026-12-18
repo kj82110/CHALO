@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/constants/app_colors.dart';
+import 'package:chalo/core/l10n/app_strings.dart';
 import 'package:chalo/providers/auth_provider.dart';
+import 'package:chalo/providers/language_provider.dart';
 import 'package:chalo/providers/rides_provider.dart';
-import 'package:chalo/models/ride_model.dart';
 import 'package:chalo/widgets/ride_card.dart';
 import 'package:chalo/screens/search_rides_screen.dart';
 import 'package:chalo/screens/publish_ride_screen.dart';
@@ -21,7 +22,8 @@ class HomeDashboardScreen extends ConsumerStatefulWidget {
   const HomeDashboardScreen({super.key});
 
   @override
-  ConsumerState<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
+  ConsumerState<HomeDashboardScreen> createState() =>
+      _HomeDashboardScreenState();
 }
 
 class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
@@ -33,11 +35,11 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     // Preload candidate rides
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(ridesProvider.notifier).searchAndMatchRides(
-        pickupLat: 31.2240, // Phagwara
-        pickupLng: 75.7708,
-        destLat: 30.7398,   // Chandigarh
-        destLng: 76.7827,
-      );
+            pickupLat: 31.2240, // Phagwara
+            pickupLng: 75.7708,
+            destLat: 30.7398, // Chandigarh
+            destLng: 76.7827,
+          );
     });
   }
 
@@ -48,13 +50,14 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final lang = ref.watch(languageProvider);
     final user = authState.user;
     final isDriverMode = (user?.activeMode == 'driver');
     final isAdmin = (user?.role == 'admin' || user?.role == 'super_admin');
 
     // Pages for Bottom Navigation
     final List<Widget> pages = [
-      _buildHomeFeed(context, user, isDriverMode, isAdmin),
+      _buildHomeFeed(context, user, isDriverMode, isAdmin, lang),
       const SearchRidesScreen(),
       const PublishRideScreen(),
       const BookingManagementScreen(),
@@ -66,19 +69,37 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentNavIndex,
         onDestinationSelected: _onBottomNavTapped,
-        indicatorColor: AppColors.primary.withOpacity(0.15),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: AppColors.primary), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.search_outlined), selectedIcon: Icon(Icons.search, color: AppColors.primary), label: 'Search'),
-          NavigationDestination(icon: Icon(Icons.add_circle_outline), selectedIcon: Icon(Icons.add_circle, color: AppColors.primary), label: 'Publish'),
-          NavigationDestination(icon: Icon(Icons.bookmark_border), selectedIcon: Icon(Icons.bookmark, color: AppColors.primary), label: 'Bookings'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: AppColors.primary), label: 'Profile'),
+        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+        destinations: [
+          NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home, color: AppColors.primary),
+              label: AppStrings.get('home', lang)),
+          NavigationDestination(
+              icon: const Icon(Icons.search_outlined),
+              selectedIcon: const Icon(Icons.search, color: AppColors.primary),
+              label: lang == 'hi' ? 'खोजें' : 'Search'),
+          NavigationDestination(
+              icon: const Icon(Icons.add_circle_outline),
+              selectedIcon:
+                  const Icon(Icons.add_circle, color: AppColors.primary),
+              label: lang == 'hi' ? 'साझा करें' : 'Publish'),
+          NavigationDestination(
+              icon: const Icon(Icons.bookmark_border),
+              selectedIcon:
+                  const Icon(Icons.bookmark, color: AppColors.primary),
+              label: lang == 'hi' ? 'बुकिंग' : 'Bookings'),
+          NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person, color: AppColors.primary),
+              label: AppStrings.get('profile', lang)),
         ],
       ),
     );
   }
 
-  Widget _buildHomeFeed(BuildContext context, user, bool isDriverMode, bool isAdmin) {
+  Widget _buildHomeFeed(BuildContext context, user, bool isDriverMode,
+      bool isAdmin, String lang) {
     final ridesState = ref.watch(ridesProvider);
 
     return SafeArea(
@@ -91,18 +112,28 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hello, ${user?.fullName.split(" ").first ?? "Traveler"} 👋',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      isDriverMode ? '🚗 Driver Mode Active' : '🚶 Passenger Mode',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hello, ${user?.fullName.split(" ").first ?? "Traveler"} 👋',
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        isDriverMode
+                            ? '🚗 ${AppStrings.get('driver_mode', lang)}'
+                            : '🚶 ${AppStrings.get('passenger_mode', lang)}',
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textSecondaryLight),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
                 Row(
                   children: [
@@ -110,19 +141,29 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     GestureDetector(
                       onTap: () => ref.read(authProvider.notifier).switchMode(),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.12),
+                          color: AppColors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                          border: Border.all(
+                              color: AppColors.primary.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            Icon(isDriverMode ? Icons.swap_horiz : Icons.drive_eta, size: 16, color: AppColors.primary),
+                            Icon(
+                                isDriverMode
+                                    ? Icons.swap_horiz
+                                    : Icons.drive_eta,
+                                size: 16,
+                                color: AppColors.primary),
                             const SizedBox(width: 4),
                             Text(
                               isDriverMode ? 'Passenger' : 'Driver',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary),
                             ),
                           ],
                         ),
@@ -132,12 +173,19 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     // Notifications
                     IconButton(
                       icon: const Icon(Icons.notifications_outlined),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen())),
                     ),
                     // Quick SOS
                     IconButton(
-                      icon: const Icon(Icons.emergency_outlined, color: AppColors.sosRed),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SafetyCentreScreen())),
+                      icon: const Icon(Icons.emergency_outlined,
+                          color: AppColors.sosRed),
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const SafetyCentreScreen())),
                     ),
                   ],
                 ),
@@ -158,7 +206,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.25),
+                    color: AppColors.primary.withValues(alpha: 0.25),
                     blurRadius: 16,
                     offset: const Offset(0, 8),
                   )
@@ -169,12 +217,18 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 children: [
                   const Text(
                     'Save 70% on Travel',
-                    style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Share seats on your daily commute. Eco-friendly, transparent fuel splitting, verified co-riders.',
-                    style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 13, height: 1.3),
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 13,
+                        height: 1.3),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
@@ -182,11 +236,13 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                       backgroundColor: Colors.white,
                       foregroundColor: AppColors.primary,
                       minimumSize: const Size(140, 40),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: () => setState(() => _currentNavIndex = 1),
                     icon: const Icon(Icons.search, size: 18),
-                    label: const Text('Find a Ride', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: const Text('Find a Ride',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -194,7 +250,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             const SizedBox(height: 24),
 
             // Feature Quick Tiles
-            const Text('Services & Features', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const Text('Services & Features',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             GridView.count(
               shrinkWrap: true,
@@ -202,37 +259,53 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               crossAxisCount: 4,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
+              childAspectRatio: 0.85,
               children: [
                 _buildQuickTile(
                   icon: Icons.shield_outlined,
                   color: AppColors.primary,
                   title: 'Safety',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SafetyCentreScreen())),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SafetyCentreScreen())),
                 ),
                 _buildQuickTile(
                   icon: Icons.calculate_outlined,
                   color: const Color(0xFFE65100),
                   title: 'Cost Calc',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CostPaymentScreen())),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const CostPaymentScreen())),
                 ),
                 _buildQuickTile(
                   icon: Icons.groups_outlined,
                   color: const Color(0xFF6A1B9A),
                   title: 'Circles',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommunityScreen())),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const CommunityScreen())),
                 ),
                 _buildQuickTile(
                   icon: Icons.auto_awesome,
                   color: const Color(0xFF0277BD),
                   title: 'AI Helper',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiAssistantScreen())),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const AiAssistantScreen())),
                 ),
                 if (isAdmin)
                   _buildQuickTile(
                     icon: Icons.admin_panel_settings_outlined,
                     color: const Color(0xFFC2185B),
                     title: 'Admin',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboardScreen())),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const AdminDashboardScreen())),
                   ),
               ],
             ),
@@ -242,22 +315,28 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Recommended Rides', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const Text('Recommended Rides',
+                    style:
+                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 TextButton(
                   onPressed: () => setState(() => _currentNavIndex = 1),
-                  child: const Text('View All', style: TextStyle(color: AppColors.primary)),
+                  child: const Text('View All',
+                      style: TextStyle(color: AppColors.primary)),
                 ),
               ],
             ),
             const SizedBox(height: 8),
 
             if (ridesState.isLoading)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+              const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator()))
             else if (ridesState.searchResults.isEmpty)
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withOpacity(0.08),
+                  color: Colors.grey.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Center(
@@ -282,7 +361,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => RideDetailsScreen(ride: match.ride)),
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                RideDetailsScreen(ride: match.ride)),
                       );
                     },
                   );
@@ -309,7 +390,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
+              color: color.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 24),

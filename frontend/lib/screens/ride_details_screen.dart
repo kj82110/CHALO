@@ -24,16 +24,18 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
   Future<void> _handleBookSeats() async {
     setState(() => _isBooking = true);
     final ok = await ref.read(bookingsProvider.notifier).createBooking(
-      rideId: widget.ride.id,
-      seatsBooked: _seatsToBook,
-    );
+          rideId: widget.ride.id,
+          seatsBooked: _seatsToBook,
+        );
+    if (!mounted) return;
     setState(() => _isBooking = false);
 
-    if (ok && mounted) {
+    if (ok) {
       showDialog(
         context: context,
         builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text('Booking Request Placed! 🎉'),
           content: Text(
             widget.ride.bookingMode == 'instant'
@@ -51,6 +53,12 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
           ],
         ),
       );
+    } else {
+      final err = ref.read(bookingsProvider).errorMessage ??
+          'Unable to complete booking. Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.error),
+      );
     }
   }
 
@@ -67,7 +75,6 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final ride = widget.ride;
-    final timeStr = DateFormat('EEEE, d MMMM • hh:mm a').format(ride.departureTime);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ride Details')),
@@ -81,31 +88,41 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.08),
+                  color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                 ),
                 child: Column(
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.circle, size: 14, color: AppColors.primary),
+                        const Icon(Icons.circle,
+                            size: 14, color: AppColors.primary),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(ride.pickupTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          child: Text(ride.pickupTitle,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16)),
                         ),
                       ],
                     ),
                     if (ride.stops.isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.only(left: 6, top: 4, bottom: 4),
+                        padding:
+                            const EdgeInsets.only(left: 6, top: 4, bottom: 4),
                         child: Row(
                           children: [
-                            Container(width: 2, height: 20, color: AppColors.primary.withOpacity(0.4)),
+                            Container(
+                                width: 2,
+                                height: 20,
+                                color: AppColors.primary.withValues(alpha: 0.4)),
                             const SizedBox(width: 16),
                             Text(
                               'Via ${ride.stops.first.stopTitle}',
-                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight, fontStyle: FontStyle.italic),
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondaryLight,
+                                  fontStyle: FontStyle.italic),
                             ),
                           ],
                         ),
@@ -114,10 +131,13 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.location_on, size: 16, color: AppColors.error),
+                        const Icon(Icons.location_on,
+                            size: 16, color: AppColors.error),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(ride.destinationTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          child: Text(ride.destinationTitle,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16)),
                         ),
                       ],
                     ),
@@ -130,24 +150,33 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildMetric(Icons.schedule, 'Departure', DateFormat('hh:mm a').format(ride.departureTime)),
-                  _buildMetric(Icons.route, 'Distance', '${ride.estimatedDistanceKm.toStringAsFixed(0)} km'),
-                  _buildMetric(Icons.timer_outlined, 'Duration', '${ride.estimatedDurationMinutes} mins'),
+                  _buildMetric(Icons.schedule, 'Departure',
+                      DateFormat('hh:mm a').format(ride.departureTime)),
+                  _buildMetric(Icons.route, 'Distance',
+                      '${ride.estimatedDistanceKm.toStringAsFixed(0)} km'),
+                  _buildMetric(Icons.timer_outlined, 'Duration',
+                      '${ride.estimatedDurationMinutes} mins'),
                 ],
               ),
               const Divider(height: 36),
 
               // Driver Information & Direct Actions
-              const Text('Driver Information', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Driver Information',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Row(
                 children: [
                   CircleAvatar(
                     radius: 26,
-                    backgroundColor: AppColors.primary.withOpacity(0.15),
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.15),
                     child: Text(
-                      ride.driver?.fullName.isNotEmpty == true ? ride.driver!.fullName[0] : 'D',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
+                      ride.driver?.fullName.isNotEmpty == true
+                          ? ride.driver!.fullName[0]
+                          : 'D',
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -157,21 +186,27 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                       children: [
                         Row(
                           children: [
-                            Text(ride.driver?.fullName ?? 'Driver', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Text(ride.driver?.fullName ?? 'Driver',
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
                             if (ride.driver?.isVerified == true) ...[
                               const SizedBox(width: 6),
-                              const Icon(Icons.verified, size: 16, color: AppColors.primary),
+                              const Icon(Icons.verified,
+                                  size: 16, color: AppColors.primary),
                             ],
                           ],
                         ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.star, size: 16, color: Colors.amber),
+                            const Icon(Icons.star,
+                                size: 16, color: Colors.amber),
                             const SizedBox(width: 4),
                             Text(
                               '${(ride.driver?.displayRating ?? 5.0).toStringAsFixed(1)} ★ (${ride.driver?.ratingCount ?? 0} reviews)',
-                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondaryLight),
                             ),
                           ],
                         ),
@@ -184,7 +219,10 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => ChatScreen(rideId: ride.id, title: 'Chat with ${ride.driver?.fullName ?? "Driver"}'),
+                          builder: (_) => ChatScreen(
+                              rideId: ride.id,
+                              title:
+                                  'Chat with ${ride.driver?.fullName ?? "Driver"}'),
                         ),
                       );
                     },
@@ -199,7 +237,8 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
               const Divider(height: 36),
 
               // Ride Preferences & Amenities
-              const Text('Preferences & Amenities', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Preferences & Amenities',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -210,7 +249,9 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                   if (ride.womenOnly) _buildChip('Women-Only 👩'),
                   if (ride.allowPets) _buildChip('Pets Allowed 🐾'),
                   _buildChip('Luggage: ${ride.luggageSize.toUpperCase()} 🧳'),
-                  _buildChip(ride.bookingMode == 'instant' ? 'Instant Booking ⚡' : 'Manual Approval ⏳'),
+                  _buildChip(ride.bookingMode == 'instant'
+                      ? 'Instant Booking ⚡'
+                      : 'Manual Approval ⏳'),
                 ],
               ),
               const SizedBox(height: 32),
@@ -228,10 +269,14 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Contribution per seat:', style: TextStyle(fontSize: 14)),
+                        const Text('Contribution per seat:',
+                            style: TextStyle(fontSize: 14)),
                         Text(
                           '₹${ride.priceInRupees.toStringAsFixed(0)}',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary),
+                          style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary),
                         ),
                       ],
                     ),
@@ -239,17 +284,24 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Number of seats:', style: TextStyle(fontSize: 14)),
+                        const Text('Number of seats:',
+                            style: TextStyle(fontSize: 14)),
                         Row(
                           children: [
                             IconButton(
                               icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: _seatsToBook > 1 ? () => setState(() => _seatsToBook--) : null,
+                              onPressed: _seatsToBook > 1
+                                  ? () => setState(() => _seatsToBook--)
+                                  : null,
                             ),
-                            Text('$_seatsToBook', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Text('$_seatsToBook',
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
                             IconButton(
                               icon: const Icon(Icons.add_circle_outline),
-                              onPressed: _seatsToBook < ride.availableSeats ? () => setState(() => _seatsToBook++) : null,
+                              onPressed: _seatsToBook < ride.availableSeats
+                                  ? () => setState(() => _seatsToBook++)
+                                  : null,
                             ),
                           ],
                         ),
@@ -259,18 +311,26 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Total Contribution:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const Text('Total Contribution:',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
                         Text(
                           '₹${(ride.priceInRupees * _seatsToBook).toStringAsFixed(0)}',
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primary),
+                          style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.primary),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     AppButton(
-                      text: ride.bookingMode == 'instant' ? 'Book Seats Instantly ⚡' : 'Request to Book',
+                      text: ride.bookingMode == 'instant'
+                          ? 'Book Seats Instantly ⚡'
+                          : 'Request to Book',
                       isLoading: _isBooking,
-                      onPressed: ride.availableSeats > 0 ? _handleBookSeats : null,
+                      onPressed:
+                          ride.availableSeats > 0 ? _handleBookSeats : null,
                     ),
                   ],
                 ),
@@ -287,9 +347,12 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
       children: [
         Icon(icon, size: 22, color: AppColors.primary),
         const SizedBox(height: 6),
-        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight)),
+        Text(label,
+            style: const TextStyle(
+                fontSize: 11, color: AppColors.textSecondaryLight)),
         const SizedBox(height: 2),
-        Text(val, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        Text(val,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
       ],
     );
   }
@@ -298,10 +361,14 @@ class _RideDetailsScreenState extends ConsumerState<RideDetailsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.08),
+        color: AppColors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary)),
+      child: Text(label,
+          style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary)),
     );
   }
 }

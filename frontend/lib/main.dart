@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chalo/core/network/api_client.dart';
 import 'package:chalo/core/theme/app_theme.dart';
 import 'package:chalo/providers/theme_provider.dart';
 import 'package:chalo/screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ApiClient().loadSavedBaseUrl();
   runApp(const ProviderScope(child: ChaloApp()));
 }
 

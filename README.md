@@ -69,13 +69,47 @@ To run on connected physical Android device:
 
 ---
 
-## 4. Testing on Physical Android & iPhone Devices over Wi-Fi
+## 4. Running on Physical Android Smartphone (USB Debugging & APK)
 
+### Option A: USB Port Forwarding via ADB Reverse (Recommended for Demo)
+1. Enable **Developer Options** and **USB Debugging** on your Android smartphone and connect via USB cable.
+2. Verify ADB detects your device (`device`, not `unauthorized`):
+   ```powershell
+   C:\Android\Sdk\platform-tools\adb.exe devices -l
+   flutter devices
+   ```
+3. Forward Android port `8000` to your laptop's FastAPI port `8000`:
+   ```powershell
+   C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8000 tcp:8000
+   ```
+4. Ensure `.\run_backend.ps1` is running on port `8000` (`http://127.0.0.1:8000`).
+   * The Android build defaults to `http://127.0.0.1:8000/api` for `adb reverse`.
+   * You can also tap the **Settings (gear) icon** on the Login screen or **Backend Server URL** in Profile to switch presets (`USB 127.0.0.1`, `Emulator 10.0.2.2`, or custom LAN Wi-Fi IP) and ping `/health`.
+
+### Option B: Build & Install Android APK
+1. Generate debug and release APKs from `frontend/`:
+   ```powershell
+   cd frontend
+   flutter clean
+   flutter pub get
+   flutter analyze
+   flutter test
+   flutter build apk --debug
+   flutter build apk --release
+   ```
+   Output files:
+   * Debug APK: `frontend/build/app/outputs/flutter-apk/app-debug.apk`
+   * Release APK: `frontend/build/app/outputs/flutter-apk/app-release.apk`
+2. Install onto a connected Android phone:
+   ```powershell
+   C:\Android\Sdk\platform-tools\adb.exe install -r frontend\build\app\outputs\flutter-apk\app-release.apk
+   ```
+   *(Or `flutter install` from `frontend/`.)*
+
+### Option C: Testing on Android / iPhone over Same Wi-Fi Network
 1. **Connect both your laptop and phone to the same Wi-Fi network.**
 2. When you run `.\run_backend.ps1`, note your laptop's LAN IP address printed in the console (e.g. `http://192.168.1.15:8000`).
-3. **Android Physical Phone:**
-   * Enable USB Debugging on your phone.
-   * Run `flutter run -d <device-id>`.
+3. **Android Physical Phone:** Open CHALO → tap the **Settings icon** on Login (or **Backend Server URL** in Profile) → enter `http://<YOUR-LAPTOP-IP>:8000/api` → **Test** → **Save**.
 4. **iPhone Safari Web Testing:**
    * Start Flutter web with host binding:
      ```powershell
@@ -114,3 +148,25 @@ Offline-capable rule-based natural language assistant answering questions about 
 1. **Production Push Notifications:** The backend implements an extensible `PushNotificationProvider` interface currently operating in simulated development mode. It can be connected to Firebase Cloud Messaging (FCM) or Apple Push Notification Service (APNs) by providing service account keys.
 2. **Payment Gateway:** A mock payment gateway simulates instant UPI payments, card charges, and refund approvals. Real Razorpay/Stripe/Cashfree credentials can be plugged into `PaymentGatewayProvider` without changing business services.
 3. **Native iOS Build:** Native iOS `.ipa` builds must be compiled on macOS using Xcode. The web version is fully responsive and testable on iPhone Safari over local Wi-Fi.
+
+---
+
+## 7. Free Cloud Deployment (Backend API + Mobile APK)
+
+This repository includes `render.yaml`, `Dockerfile`, `.dockerignore`, and `Procfile` so you can host the FastAPI backend online for free (no credit card required on Render Free tier). On first boot, the backend automatically creates all database tables and seeds the sample test accounts and rides if the database is empty.
+
+### Deploy Backend to Render (Free Tier)
+1. Push your CHALO repository to **GitHub**.
+2. Sign in to [Render](https://render.com) with GitHub → click **New + → Blueprint** (or **New Web Service**) and select your repository.
+   * **Render Blueprint** automatically reads `render.yaml` (`pip install -r backend/requirements.txt` and `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`).
+   * *(Optional — Persistent Data):* Free web instances use ephemeral storage (SQLite resets when the container sleeps/redeploys). For permanent database persistence, create a free PostgreSQL database on [Neon](https://neon.tech) or [Supabase](https://supabase.com) and set `DATABASE_URL` in Render's **Environment Variables**.
+3. Copy your deployed Render URL (e.g., `https://chalo-backend.onrender.com`).
+
+### Connect Your Android Phone APK to the Cloud Backend
+1. Open the **CHALO** app installed on your phone → tap the **Settings (gear) icon** on the Login screen (top-right).
+2. Enter `https://<your-render-service>.onrender.com/api` → tap **Test** → **Save**.
+3. *(Optional)* To bake your cloud URL directly into a new release APK:
+   ```powershell
+   cd frontend
+   flutter build apk --release --dart-define=API_BASE_URL=https://<your-render-service>.onrender.com/api
+   ```

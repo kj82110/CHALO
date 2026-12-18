@@ -70,7 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: isRead ? Colors.grey.withOpacity(0.15) : AppColors.primary.withOpacity(0.15),
+                          backgroundColor: isRead ? Colors.grey.withValues(alpha: 0.15) : AppColors.primary.withValues(alpha: 0.15),
                           child: Icon(
                             Icons.notifications_active_outlined,
                             size: 20,

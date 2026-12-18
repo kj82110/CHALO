@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/constants/app_colors.dart';
+import 'package:chalo/core/l10n/app_strings.dart';
+import 'package:chalo/core/network/api_client.dart';
 import 'package:chalo/providers/auth_provider.dart';
+import 'package:chalo/providers/language_provider.dart';
 import 'package:chalo/widgets/app_button.dart';
+import 'package:chalo/widgets/server_config_dialog.dart';
 import 'package:chalo/screens/home_dashboard_screen.dart';
 import 'package:chalo/screens/otp_verification_screen.dart';
 
@@ -13,8 +17,10 @@ class LoginSignupScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginSignupScreen> createState() => _LoginSignupScreenState();
 }
 
-class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> with SingleTickerProviderStateMixin {
+class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  int _activeTab = 0;
 
   // Login controllers
   final _loginIdController = TextEditingController();
@@ -27,12 +33,22 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> with Sing
   final _signupPasswordController = TextEditingController();
   final _signupCityController = TextEditingController(text: 'Phagwara');
 
-  bool _obscurePassword = true;
+  bool _obscureLoginPassword = true;
+  bool _obscureSignupPassword = true;
+  String? _localError;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.index != _activeTab && mounted) {
+        setState(() {
+          _activeTab = _tabController.index;
+          _localError = null;
+        });
+      }
+    });
   }
 
   @override
@@ -53,13 +69,13 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> with Sing
     final password = _loginPasswordController.text;
 
     if (emailOrPhone.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter both email/phone and password')),
-      );
+      setState(() => _localError = 'Please enter both email/phone and password.');
       return;
     }
 
-    final success = await ref.read(authProvider.notifier).login(emailOrPhone, password);
+    setState(() => _localError = null);
+    final success =
+        await ref.read(authProvider.notifier).login(emailOrPhone, password);
     if (success && mounted) {
       Navigator.pushReplacement(
         context,
@@ -75,27 +91,40 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> with Sing
     final password = _signupPasswordController.text;
     final city = _signupCityController.text.trim();
 
-    if (name.isEmpty || email.isEmpty || phone.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all required fields')),
-      );
+    if (name.length < 2) {
+      setState(() => _localError = 'Please enter your full name.');
+      return;
+    }
+    if (!email.contains('@') || !email.contains('.')) {
+      setState(() => _localError = 'Please enter a valid email address.');
+      return;
+    }
+    if (phone.length < 10 || phone.length > 15 || !RegExp(r'^\d+$').hasMatch(phone)) {
+      setState(() =>
+          _localError = 'Please enter a valid numeric phone number (10-15 digits).');
+      return;
+    }
+    if (password.length < 6) {
+      setState(
+          () => _localError = 'Password must be at least 6 characters long.');
       return;
     }
 
+    setState(() => _localError = null);
     final success = await ref.read(authProvider.notifier).signup(
-      email: email,
-      phone: phone,
-      password: password,
-      fullName: name,
-      city: city.isNotEmpty ? city : 'Phagwara',
-    );
+          email: email,
+          phone: phone,
+          password: password,
+          fullName: name,
+          city: city.isNotEmpty ? city : 'Phagwara',
+        );
 
     if (success && mounted) {
-      // Navigate to OTP verification for phone confirmation
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => OtpVerificationScreen(contact: phone, isRegistration: true),
+          builder: (_) =>
+              OtpVerificationScreen(contact: phone, isRegistration: true),
         ),
       );
     }
@@ -105,11 +134,17 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> with Sing
     _loginIdController.text = email;
     _loginPasswordController.text = pass;
     _tabController.animateTo(0);
+    setState(() {
+      _activeTab = 0;
+      _localError = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final lang = ref.watch(languageProvider);
+    final displayError = _localError ?? authState.errorMessage;
 
     return Scaffold(
       body: SafeArea(
@@ -118,166 +153,222 @@ class _LoginSignupScreenState extends ConsumerState<LoginSignupScreen> with Sing
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 12),
-              // Brand logo & title
+              const SizedBox(height: 8),
+              // Brand logo, title & server config button
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.directions_car_rounded, color: Colors.white, size: 28),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.directions_car_rounded,
+                            color: Colors.white, size: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        AppStrings.get('app_name', lang),
+                        style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.primary,
+                            letterSpacing: 1.5),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'CHALO',
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.primary, letterSpacing: 1.5),
+                  IconButton(
+                    tooltip: 'Backend Server Settings',
+                    icon: const Icon(Icons.settings_ethernet,
+                        color: AppColors.primary),
+                    onPressed: () async {
+                      await showServerConfigDialog(context);
+                      if (mounted) setState(() {});
+                    },
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 6),
+              Text(
+                'Server: ${ApiClient().baseUrl}',
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.textSecondaryLight),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 20),
 
               TabBar(
                 controller: _tabController,
                 indicatorColor: AppColors.primary,
                 labelColor: AppColors.primary,
                 unselectedLabelColor: AppColors.textSecondaryLight,
-                labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                tabs: const [
-                  Tab(text: 'Log In'),
-                  Tab(text: 'Sign Up'),
+                labelStyle:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                tabs: [
+                  Tab(text: AppStrings.get('login', lang)),
+                  Tab(text: AppStrings.get('signup', lang)),
                 ],
               ),
               const SizedBox(height: 24),
 
-              if (authState.errorMessage != null) ...[
+              if (displayError != null) ...[
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.error.withOpacity(0.1),
+                    color: AppColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.error.withOpacity(0.3)),
+                    border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.3)),
                   ),
                   child: Text(
-                    authState.errorMessage!,
-                    style: const TextStyle(color: AppColors.error, fontSize: 13),
+                    displayError,
+                    style:
+                        const TextStyle(color: AppColors.error, fontSize: 13),
                   ),
                 ),
                 const SizedBox(height: 16),
               ],
 
-              SizedBox(
-                height: 400,
-                child: TabBarView(
-                  controller: _tabController,
+              if (_activeTab == 0)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // LOGIN TAB
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          controller: _loginIdController,
-                          decoration: const InputDecoration(
-                            labelText: 'Email or Phone',
-                            prefixIcon: Icon(Icons.person_outline),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        TextField(
-                          controller: _loginPasswordController,
-                          obscureText: _obscurePassword,
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
-                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        AppButton(
-                          text: 'Log In',
-                          isLoading: authState.isLoading,
-                          onPressed: _handleLogin,
-                        ),
-                        const SizedBox(height: 20),
-                        // Quick-fill buttons for instant demo testing
-                        const Text(
-                          'Quick Development Logins:',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondaryLight),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            ActionChip(
-                              label: const Text('Passenger (Kavya)', style: TextStyle(fontSize: 12)),
-                              onPressed: () => _quickFill('kavya.passenger@chalo.app', 'ChaloPass@2026'),
-                            ),
-                            ActionChip(
-                              label: const Text('Driver (Vikram)', style: TextStyle(fontSize: 12)),
-                              onPressed: () => _quickFill('vikram.driver@chalo.app', 'ChaloPass@2026'),
-                            ),
-                            ActionChip(
-                              label: const Text('Admin', style: TextStyle(fontSize: 12)),
-                              onPressed: () => _quickFill('admin@chalo.app', 'ChaloAdmin@2026'),
-                            ),
-                          ],
-                        ),
-                      ],
+                    TextField(
+                      controller: _loginIdController,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Email or Phone',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
                     ),
-
-                    // SIGN UP TAB
-                    Column(
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _loginPasswordController,
+                      obscureText: _obscureLoginPassword,
+                      onSubmitted: (_) => _handleLogin(),
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscureLoginPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                          onPressed: () => setState(() =>
+                              _obscureLoginPassword = !_obscureLoginPassword),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    AppButton(
+                      text: AppStrings.get('login', lang),
+                      isLoading: authState.isLoading,
+                      onPressed: _handleLogin,
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Quick Development Logins:',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textSecondaryLight),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
-                        TextField(
-                          controller: _signupNameController,
-                          decoration: const InputDecoration(
-                            labelText: 'Full Name',
-                            prefixIcon: Icon(Icons.badge_outlined),
-                          ),
+                        ActionChip(
+                          label: const Text('Passenger (Kavya)',
+                              style: TextStyle(fontSize: 12)),
+                          onPressed: () => _quickFill(
+                              'kavya.passenger@chalo.app', 'ChaloPass@2026'),
                         ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _signupEmailController,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            labelText: 'Email Address',
-                            prefixIcon: Icon(Icons.email_outlined),
-                          ),
+                        ActionChip(
+                          label: const Text('Driver (Vikram)',
+                              style: TextStyle(fontSize: 12)),
+                          onPressed: () => _quickFill(
+                              'vikram.driver@chalo.app', 'ChaloPass@2026'),
                         ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _signupPhoneController,
-                          keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'Phone Number (10 digits)',
-                            prefixIcon: Icon(Icons.phone_outlined),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _signupPasswordController,
-                          obscureText: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Password (min. 6 chars)',
-                            prefixIcon: Icon(Icons.lock_outline),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        AppButton(
-                          text: 'Create Account',
-                          isLoading: authState.isLoading,
-                          onPressed: _handleSignup,
+                        ActionChip(
+                          label: const Text('Admin',
+                              style: TextStyle(fontSize: 12)),
+                          onPressed: () => _quickFill(
+                              'admin@chalo.app', 'ChaloAdmin@2026'),
                         ),
                       ],
                     ),
                   ],
+                )
+              else
+                Column(
+                  children: [
+                    TextField(
+                      controller: _signupNameController,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: AppStrings.get('full_name', lang),
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _signupEmailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: AppStrings.get('email', lang),
+                        prefixIcon: const Icon(Icons.email_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _signupPhoneController,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone Number (10 digits)',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _signupCityController,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: AppStrings.get('city', lang),
+                        prefixIcon: const Icon(Icons.location_city_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _signupPasswordController,
+                      obscureText: _obscureSignupPassword,
+                      onSubmitted: (_) => _handleSignup(),
+                      decoration: InputDecoration(
+                        labelText: 'Password (min. 6 chars)',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscureSignupPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                          onPressed: () => setState(() =>
+                              _obscureSignupPassword = !_obscureSignupPassword),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    AppButton(
+                      text: 'Create Account',
+                      isLoading: authState.isLoading,
+                      onPressed: _handleSignup,
+                    ),
+                  ],
                 ),
-              ),
             ],
           ),
         ),

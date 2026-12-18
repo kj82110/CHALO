@@ -47,7 +47,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       try {
         final user = UserModel.fromJson(jsonDecode(userJson));
         state = state.copyWith(user: user, isAuthenticated: true);
-        // Refresh from backend in background
         await fetchCurrentUser();
       } catch (_) {
         await logout();
@@ -67,15 +66,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final refreshToken = res.data['refresh_token'];
       final user = UserModel.fromJson(res.data['user']);
 
-      await StorageService.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
+      await StorageService.saveTokens(
+          accessToken: accessToken, refreshToken: refreshToken);
       await StorageService.saveUserJson(jsonEncode(user.toJson()));
 
-      state = state.copyWith(user: user, isAuthenticated: true, isLoading: false);
+      state = state.copyWith(
+          user: user, isAuthenticated: true, isLoading: false);
       return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Invalid login credentials. Please check your email/phone and password.',
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Invalid login credentials. Please check your email/phone and password.',
+        ),
       );
       return false;
     }
@@ -104,15 +108,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final refreshToken = res.data['refresh_token'];
       final user = UserModel.fromJson(res.data['user']);
 
-      await StorageService.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
+      await StorageService.saveTokens(
+          accessToken: accessToken, refreshToken: refreshToken);
       await StorageService.saveUserJson(jsonEncode(user.toJson()));
 
-      state = state.copyWith(user: user, isAuthenticated: true, isLoading: false);
+      state = state.copyWith(
+          user: user, isAuthenticated: true, isLoading: false);
       return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Registration failed. This email or phone may already be registered.',
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Registration failed. This email or phone may already be registered.',
+        ),
       );
       return false;
     }
@@ -153,6 +162,34 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await StorageService.saveUserJson(jsonEncode(updated.toJson()));
       }
     } catch (_) {}
+  }
+
+  Future<void> updatePreferences({String? theme, String? language}) async {
+    if (!state.isAuthenticated) return;
+    try {
+      final payload = <String, dynamic>{};
+      if (theme != null) payload['theme'] = theme;
+      if (language != null) payload['language'] = language;
+      if (payload.isEmpty) return;
+      await _api.dio.put('/users/me/preferences', data: payload);
+      await fetchCurrentUser();
+    } catch (_) {}
+  }
+
+  Future<bool> deactivateAccount() async {
+    try {
+      await _api.dio.delete('/users/me');
+      await logout();
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Could not deactivate account right now.',
+        ),
+      );
+      return false;
+    }
   }
 
   Future<void> logout() async {

@@ -19,11 +19,17 @@ class AppTheme {
         onSurface: AppColors.textPrimaryLight,
         onError: Colors.white,
       ),
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme).copyWith(
-        displayLarge: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimaryLight),
-        headlineMedium: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimaryLight),
-        titleLarge: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
-        titleMedium: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
+      textTheme:
+          GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme)
+              .copyWith(
+        displayLarge: const TextStyle(
+            fontWeight: FontWeight.w700, color: AppColors.textPrimaryLight),
+        headlineMedium: const TextStyle(
+            fontWeight: FontWeight.w700, color: AppColors.textPrimaryLight),
+        titleLarge: const TextStyle(
+            fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
+        titleMedium: const TextStyle(
+            fontWeight: FontWeight.w600, color: AppColors.textPrimaryLight),
         bodyLarge: const TextStyle(color: AppColors.textPrimaryLight),
         bodyMedium: const TextStyle(color: AppColors.textSecondaryLight),
       ),
@@ -38,7 +44,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.cardLight,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -52,7 +58,8 @@ class AppTheme {
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 52),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
@@ -61,14 +68,16 @@ class AppTheme {
           foregroundColor: AppColors.primary,
           side: const BorderSide(color: AppColors.primary, width: 1.5),
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.borderLight),
@@ -81,7 +90,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
         ),
-        hintStyle: const TextStyle(color: AppColors.textSecondaryLight, fontSize: 14),
+        hintStyle:
+            const TextStyle(color: AppColors.textSecondaryLight, fontSize: 14),
       ),
     );
   }
@@ -102,11 +112,17 @@ class AppTheme {
         onSurface: AppColors.textPrimaryDark,
         onError: Colors.white,
       ),
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme).copyWith(
-        displayLarge: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimaryDark),
-        headlineMedium: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimaryDark),
-        titleLarge: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimaryDark),
-        titleMedium: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimaryDark),
+      textTheme:
+          GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme)
+              .copyWith(
+        displayLarge: const TextStyle(
+            fontWeight: FontWeight.w700, color: AppColors.textPrimaryDark),
+        headlineMedium: const TextStyle(
+            fontWeight: FontWeight.w700, color: AppColors.textPrimaryDark),
+        titleLarge: const TextStyle(
+            fontWeight: FontWeight.w600, color: AppColors.textPrimaryDark),
+        titleMedium: const TextStyle(
+            fontWeight: FontWeight.w600, color: AppColors.textPrimaryDark),
         bodyLarge: const TextStyle(color: AppColors.textPrimaryDark),
         bodyMedium: const TextStyle(color: AppColors.textSecondaryDark),
       ),
@@ -121,7 +137,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.cardDark,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -135,7 +151,8 @@ class AppTheme {
           foregroundColor: AppColors.backgroundDark,
           minimumSize: const Size(double.infinity, 52),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
@@ -144,14 +161,16 @@ class AppTheme {
           foregroundColor: AppColors.accent,
           side: const BorderSide(color: AppColors.accent, width: 1.5),
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceDark,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.borderDark),
@@ -164,7 +183,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.accent, width: 1.8),
         ),
-        hintStyle: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
+        hintStyle:
+            const TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
       ),
     );
   }
