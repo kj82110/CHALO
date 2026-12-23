@@ -170,3 +170,13 @@ This repository includes `render.yaml`, `Dockerfile`, `.dockerignore`, and `Proc
    cd frontend
    flutter build apk --release --dart-define=API_BASE_URL=https://<your-render-service>.onrender.com/api
    ```
+
+---
+
+## 8. Real-Time Chat, Notification Centre & Firebase Cloud Messaging (FCM)
+
+* **Real-Time WebSockets:** `WS /api/chat/ws/user` and `WS /api/chat/ws/{conversation_id}` deliver live messages, typing-safe deduplication (`client_msg_id`), delivery/read receipts, automatic exponential-backoff reconnection, and live unread badge updates on the Home Dashboard bell.
+* **Home Page & 8 Campus Demo Rides:** Redesigned Home Dashboard with greeting, notification badge, inline Search card, Quick Actions (`Find a Ride`, `Offer a Ride`, `My Rides`, `Messages`), Featured Campus Routes, and `/api/rides/discover` filters (pre-seeded idempotently with 8 LPU campus routes marked `is_demo=True`).
+* **Firebase Cloud Messaging Setup (Manual Project Credentials Required):**
+  1. Register `com.chalo.app.chalo` in [Firebase Console](https://console.firebase.google.com/), run `flutterfire configure` inside `frontend/` (generates `google-services.json` & `firebase_options.dart`), and rebuild the APK.
+  2. Download your Firebase service-account JSON and set `FIREBASE_CREDENTIALS_PATH` (or `FIREBASE_CREDENTIALS_JSON` on Render) in the backend environment—never commit credentials into Git or Flutter assets.

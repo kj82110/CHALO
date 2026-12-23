@@ -3,7 +3,7 @@ from backend.app.models.user import User, UserProfile, UserPreference, OtpVerifi
 from backend.app.models.vehicle import Vehicle, DriverVerification, VehicleVerification, VerificationStatus, VehicleType
 from backend.app.models.ride import Ride, RideStop, RecurringRide, FavouriteRoute, RideStatus, BookingMode
 from backend.app.models.booking import Booking, BookingPassenger, BookingStatus
-from backend.app.models.communication import Conversation, ConversationMember, Message, Notification, NotificationType
+from backend.app.models.communication import Conversation, ConversationMember, Message, Notification, NotificationType, DeviceToken
 from backend.app.models.trip import Trip, TripLocation, RouteDeviation, TripStatus
 from backend.app.models.payment import RideCost, Payment, Refund, PaymentStatus, PaymentMethod, RefundStatus
 from backend.app.models.safety import EmergencyContact, UserBlock, UserReport, SosEvent, TripShare, SosStatus, ReportStatus
@@ -39,6 +39,7 @@ __all__ = [
     "Message",
     "Notification",
     "NotificationType",
+    "DeviceToken",
     "Trip",
     "TripLocation",
     "RouteDeviation",

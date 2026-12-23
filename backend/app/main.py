@@ -27,8 +27,50 @@ from backend.app.api.reviews import router as reviews_router
 from backend.app.api.ai import router as ai_router
 from backend.app.api.admin import router as admin_router
 
+def _ensure_upgrade_columns():
+    """Safely adds newly upgraded columns on existing SQLite/Postgres databases without wiping data."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    stmts = []
+    if insp.has_table("conversations"):
+        cols = {c["name"] for c in insp.get_columns("conversations")}
+        if "direct_key" not in cols:
+            stmts.append("ALTER TABLE conversations ADD COLUMN direct_key VARCHAR(120)")
+    if insp.has_table("messages"):
+        cols = {c["name"] for c in insp.get_columns("messages")}
+        if "client_msg_id" not in cols:
+            stmts.append("ALTER TABLE messages ADD COLUMN client_msg_id VARCHAR(64)")
+        if "status" not in cols:
+            stmts.append("ALTER TABLE messages ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'sent'")
+        if "delivered_at" not in cols:
+            stmts.append("ALTER TABLE messages ADD COLUMN delivered_at DATETIME")
+        if "read_at" not in cols:
+            stmts.append("ALTER TABLE messages ADD COLUMN read_at DATETIME")
+    if insp.has_table("notifications"):
+        cols = {c["name"] for c in insp.get_columns("notifications")}
+        if "sender_id" not in cols:
+            stmts.append("ALTER TABLE notifications ADD COLUMN sender_id INTEGER")
+        if "sender_name" not in cols:
+            stmts.append("ALTER TABLE notifications ADD COLUMN sender_name VARCHAR(100)")
+        if "conversation_id" not in cols:
+            stmts.append("ALTER TABLE notifications ADD COLUMN conversation_id INTEGER")
+        if "ride_id" not in cols:
+            stmts.append("ALTER TABLE notifications ADD COLUMN ride_id INTEGER")
+        if "dedupe_key" not in cols:
+            stmts.append("ALTER TABLE notifications ADD COLUMN dedupe_key VARCHAR(120)")
+    if insp.has_table("rides"):
+        cols = {c["name"] for c in insp.get_columns("rides")}
+        if "is_demo" not in cols:
+            stmts.append("ALTER TABLE rides ADD COLUMN is_demo BOOLEAN NOT NULL DEFAULT 0")
+    if stmts:
+        with engine.begin() as conn:
+            for s in stmts:
+                conn.execute(text(s))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    _ensure_upgrade_columns()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
@@ -37,6 +79,8 @@ async def lifespan(app: FastAPI):
             from backend.seed_data import seed
             seed()
         else:
+            from backend.app.services.demo_seed import seed_demo_campus_rides
+            seed_demo_campus_rides(db)
             db.close()
     except Exception:
         db.close()

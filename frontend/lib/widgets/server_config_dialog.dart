@@ -26,9 +26,11 @@ Future<void> showServerConfigDialog(BuildContext context) async {
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.url,
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: const InputDecoration(
                   labelText: 'API Base URL',
-                  hintText: 'http://127.0.0.1:8000/api',
+                  hintText: 'https://chalo-eqmx.onrender.com/api',
                 ),
               ),
               const SizedBox(height: 10),
@@ -36,6 +38,12 @@ Future<void> showServerConfigDialog(BuildContext context) async {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
+                  ActionChip(
+                    label: const Text('Cloud (Render)', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      controller.text = 'https://chalo-eqmx.onrender.com/api';
+                    },
+                  ),
                   ActionChip(
                     label: const Text('USB (127.0.0.1)', style: TextStyle(fontSize: 11)),
                     onPressed: () {
@@ -88,6 +96,7 @@ Future<void> showServerConfigDialog(BuildContext context) async {
                       statusMsg = null;
                     });
                     await ApiClient().setCustomBaseUrl(controller.text);
+                    controller.text = ApiClient().baseUrl;
                     final ok = await ApiClient().testHealth();
                     if (!ctx.mounted) return;
                     setDlgState(() {

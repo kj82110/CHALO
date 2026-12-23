@@ -11,9 +11,9 @@
 | Category | Feature | Status | Notes |
 |----------|---------|--------|-------|
 | **Core & Arch** | Project Directory & Structure | COMPLETED | Clean modular architecture for backend & frontend |
-| **Database** | SQLite + SQLAlchemy Models (28 tables) | COMPLETED | Normalized tables, integer paise currency, UTC timestamps |
-| **Database** | Alembic Migrations & Config | COMPLETED | Migration versions generated and applied |
-| **Database** | Seed Data Script | COMPLETED | Pre-populated with Admin, 3 Drivers, 2 Passengers, 2 Published Rides, Bookings, Communities |
+| **Database** | SQLite + SQLAlchemy Models (37 tables) | COMPLETED | Normalized tables, `device_tokens`, integer paise currency, UTC timestamps |
+| **Database** | Alembic Migrations & Config | COMPLETED | 3 migrations applied (`62c089a62af4`, `4d013b6f73b1`, `9f8e7d6c5b4a`) |
+| **Database** | Seed Data + 8 Campus Demo Rides | COMPLETED | Idempotent `seed_demo_campus_rides` with `is_demo=True` flag & duplicate prevention |
 | **Auth** | User Registration & Login (Bcrypt) | COMPLETED | JWT access tokens, refresh tokens, role checks |
 | **Auth** | Simulated OTP Service & Expiry | COMPLETED | Dev mode simulation, no plaintext exposure, code `123456` |
 | **Auth** | Profile & Preferences | COMPLETED | Hindi/English, theme, driver/passenger mode |

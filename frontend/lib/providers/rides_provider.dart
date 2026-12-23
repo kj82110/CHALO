@@ -4,27 +4,35 @@ import 'package:chalo/models/ride_model.dart';
 
 class RidesState {
   final List<RideMatchModel> searchResults;
+  final List<RideModel> discoverRides;
   final List<RideModel> myPublishedRides;
   final bool isLoading;
+  final bool isDiscoverLoading;
   final String? errorMessage;
 
   RidesState({
     this.searchResults = const [],
+    this.discoverRides = const [],
     this.myPublishedRides = const [],
     this.isLoading = false,
+    this.isDiscoverLoading = false,
     this.errorMessage,
   });
 
   RidesState copyWith({
     List<RideMatchModel>? searchResults,
+    List<RideModel>? discoverRides,
     List<RideModel>? myPublishedRides,
     bool? isLoading,
+    bool? isDiscoverLoading,
     String? errorMessage,
   }) {
     return RidesState(
       searchResults: searchResults ?? this.searchResults,
+      discoverRides: discoverRides ?? this.discoverRides,
       myPublishedRides: myPublishedRides ?? this.myPublishedRides,
       isLoading: isLoading ?? this.isLoading,
+      isDiscoverLoading: isDiscoverLoading ?? this.isDiscoverLoading,
       errorMessage: errorMessage,
     );
   }
@@ -34,6 +42,55 @@ class RidesNotifier extends StateNotifier<RidesState> {
   final ApiClient _api = ApiClient();
 
   RidesNotifier() : super(RidesState());
+
+  Future<void> fetchDiscoverRides({
+    String? pickupQuery,
+    String? destinationQuery,
+    String? date,
+    int? maxPricePaise,
+    int minSeats = 1,
+    bool? womenOnly,
+    bool? hasAc,
+    String sortBy = 'departure_asc',
+  }) async {
+    state = state.copyWith(isDiscoverLoading: true, errorMessage: null);
+    try {
+      final Map<String, dynamic> params = {
+        'min_seats': minSeats,
+        'sort_by': sortBy,
+        'include_demo': true,
+      };
+      if (pickupQuery != null && pickupQuery.trim().isNotEmpty) {
+        params['pickup_query'] = pickupQuery.trim();
+      }
+      if (destinationQuery != null && destinationQuery.trim().isNotEmpty) {
+        params['destination_query'] = destinationQuery.trim();
+      }
+      if (date != null && date.trim().isNotEmpty) {
+        params['date'] = date.trim();
+      }
+      if (maxPricePaise != null) {
+        params['max_price_paise'] = maxPricePaise;
+      }
+      if (womenOnly == true) params['women_only'] = true;
+      if (hasAc == true) params['has_ac'] = true;
+
+      final res = await _api.dio.get('/rides/discover', queryParameters: params);
+      final list = (res.data as List<dynamic>)
+          .map((r) => RideModel.fromJson(r as Map<String, dynamic>))
+          .toList();
+
+      state = state.copyWith(discoverRides: list, isDiscoverLoading: false);
+    } catch (e) {
+      state = state.copyWith(
+        isDiscoverLoading: false,
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Unable to load upcoming rides.',
+        ),
+      );
+    }
+  }
 
   Future<void> searchAndMatchRides({
     required double pickupLat,
@@ -66,8 +123,10 @@ class RidesNotifier extends StateNotifier<RidesState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage:
-            'Unable to connect to search service. Showing offline routes.',
+        errorMessage: ApiClient.extractErrorMessage(
+          e,
+          'Unable to connect to search service.',
+        ),
       );
     }
   }
@@ -90,6 +149,7 @@ class RidesNotifier extends StateNotifier<RidesState> {
     try {
       await _api.dio.post('/rides', data: rideData);
       await fetchMyPublishedRides();
+      await fetchDiscoverRides();
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -111,6 +171,7 @@ class RidesNotifier extends StateNotifier<RidesState> {
             reason != null && reason.isNotEmpty ? {'reason': reason} : null,
       );
       await fetchMyPublishedRides();
+      await fetchDiscoverRides();
       return true;
     } catch (e) {
       state = state.copyWith(

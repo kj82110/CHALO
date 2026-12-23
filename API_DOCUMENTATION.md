@@ -57,6 +57,10 @@ Submit driving licence credentials for administrator approval.
 ### `POST /api/rides`
 Publish a ride with intermediate stops, seat count, and preferences.
 
+### `GET /api/rides/discover`
+Discovers upcoming published rides (including the 8 `is_demo=True` LPU campus routes) with working filters:
+* **Query Parameters:** `pickup_query`, `destination_query`, `date` (`YYYY-MM-DD`), `max_price_paise`, `min_seats`, `women_only`, `has_ac`, `include_demo`, `sort_by` (`departure_asc`, `price_asc`, `price_desc`, `seats_desc`).
+
 ### `GET /api/search/match`
 Advanced route matching calculating:
 1. Origin proximity
@@ -114,11 +118,30 @@ Generates a secure expiring token for live web-based trip sharing without requir
 
 ## 7. Real-Time Chat & WebSockets (`/api/chat`)
 
-### `GET /api/chat/rides/{ride_id}`
-Retrieves or creates the private conversation for a ride corridor. Restricts access strictly to ride participants.
+### `GET /api/chat/conversations`
+Returns the user's conversation list enriched with `other_user_id`, `other_user_name`, `other_user_online` status, ride route (`ride_pickup`, `ride_destination`), `last_message`, and `unread_count`.
+
+### `GET /api/chat/rides/{ride_id}` & `POST /api/chat/direct`
+Opens or creates a persistent passenger-driver conversation (supports pre-booking inquiries on published rides via `direct_key` as well as direct 1-on-1 chats).
+
+### `POST /api/chat/conversations/{conversation_id}/messages` & `PUT /api/chat/conversations/{conversation_id}/read`
+Persists messages with optional `client_msg_id` deduplication, broadcasts instantaneously over WebSockets, dispatches persistent in-app `Notification` + FCM push alerts, and syncs read receipts across devices.
+
+### `WS /api/chat/ws/user?token={jwt_token}`
+Global authenticated WebSocket tracking online presence and pushing `connected`, `unread_counts`, `notification_created`, and `new_message_alert` frames in real time.
 
 ### `WS /api/chat/ws/{conversation_id}?token={jwt_token}`
-WebSocket connection endpoint for real-time bi-directional message streaming.
+Conversation-scoped WebSocket handling live `message` frames (JSON or text), `mark_read` receipts, `ping`/`pong` heartbeats, automatic `delivered`/`read` state transitions, and offline persistence.
+
+---
+
+## 7B. Notifications & Firebase Push Tokens (`/api/notifications`)
+
+* **`GET /api/notifications`** (`?unread_only=true`): Returns persistent notification history (`sender_id`, `sender_name`, `conversation_id`, `ride_id`, `is_read`).
+* **`GET /api/notifications/unread-count`**: Returns `{unread_notifications, unread_messages, total_unread}`.
+* **`PUT /api/notifications/{id}/read`** & **`PUT /api/notifications/mark-all-read`**: Updates read state and broadcasts live `unread_counts` over `/ws/user`.
+* **`POST /api/notifications/device-tokens`** & **`DELETE /api/notifications/device-tokens`**: Registers, refreshes, or deactivates multi-device Android/iOS FCM tokens.
+* **`GET /api/notifications/fcm-status`**: Reports whether backend Firebase Admin credentials are configured and active token count.
 
 ---
 

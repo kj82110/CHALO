@@ -29,6 +29,37 @@ class RideStopModel {
   }
 }
 
+class VehicleSummaryModel {
+  final int id;
+  final String make;
+  final String model;
+  final String color;
+  final String licensePlate;
+  final String vehicleType;
+
+  VehicleSummaryModel({
+    required this.id,
+    required this.make,
+    required this.model,
+    required this.color,
+    required this.licensePlate,
+    this.vehicleType = 'sedan',
+  });
+
+  String get displayLabel => '$make $model • $licensePlate';
+
+  factory VehicleSummaryModel.fromJson(Map<String, dynamic> json) {
+    return VehicleSummaryModel(
+      id: (json['id'] ?? 0) as int,
+      make: (json['make'] ?? '').toString(),
+      model: (json['model'] ?? '').toString(),
+      color: (json['color'] ?? '').toString(),
+      licensePlate: (json['license_plate'] ?? '').toString(),
+      vehicleType: (json['vehicle_type'] ?? 'sedan').toString(),
+    );
+  }
+}
+
 class RideModel {
   final int id;
   final int driverId;
@@ -53,7 +84,9 @@ class RideModel {
   final bool hasAc;
   final String luggageSize;
   final bool womenOnly;
+  final bool isDemo;
   final UserModel? driver;
+  final VehicleSummaryModel? vehicle;
   final List<RideStopModel> stops;
 
   RideModel({
@@ -80,7 +113,9 @@ class RideModel {
     this.hasAc = true,
     this.luggageSize = 'medium',
     this.womenOnly = false,
+    this.isDemo = false,
     this.driver,
+    this.vehicle,
     this.stops = const [],
   });
 
@@ -111,7 +146,11 @@ class RideModel {
       hasAc: json['has_ac'] ?? true,
       luggageSize: json['luggage_size'] ?? 'medium',
       womenOnly: json['women_only'] ?? false,
+      isDemo: json['is_demo'] ?? false,
       driver: json['driver'] != null ? UserModel.fromJson(json['driver']) : null,
+      vehicle: json['vehicle'] != null
+          ? VehicleSummaryModel.fromJson(json['vehicle'] as Map<String, dynamic>)
+          : null,
       stops: (json['stops'] as List<dynamic>?)
               ?.map((s) => RideStopModel.fromJson(s))
               .toList() ??

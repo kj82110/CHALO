@@ -357,6 +357,15 @@ def seed():
 
     db.commit()
     db.close()
+
+    # Also ensure the 8 realistic campus demo routes exist without duplicating
+    from backend.app.services.demo_seed import seed_demo_campus_rides
+    demo_db = SessionLocal()
+    try:
+        seed_demo_campus_rides(demo_db)
+    finally:
+        demo_db.close()
+
     print("CHALO Database Seeded Successfully with rich sample accounts, rides, bookings, and communities!")
 
 if __name__ == "__main__":

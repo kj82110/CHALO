@@ -1,6 +1,6 @@
 from typing import List, Optional
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.core.dependencies import get_current_user
@@ -112,6 +112,66 @@ def get_my_published_rides(
     db: Session = Depends(get_db)
 ):
     return db.query(Ride).filter(Ride.driver_id == current_user.id).order_by(Ride.departure_time.desc()).all()
+
+@router.get("/discover", response_model=List[RideOut])
+def discover_rides(
+    pickup_query: Optional[str] = Query(None, description="Filter pickup location text"),
+    destination_query: Optional[str] = Query(None, description="Filter destination text"),
+    date: Optional[str] = Query(None, description="Travel date YYYY-MM-DD"),
+    max_price_paise: Optional[int] = Query(None, ge=0),
+    min_seats: int = Query(1, ge=1, le=8),
+    women_only: Optional[bool] = Query(None),
+    has_ac: Optional[bool] = Query(None),
+    include_demo: bool = Query(True),
+    sort_by: str = Query("departure_asc", description="departure_asc, price_asc, price_desc, seats_desc"),
+    limit: int = Query(30, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    """Lists upcoming published rides with destination, date, price, seat, and preference filters."""
+    query = db.query(Ride).filter(
+        Ride.status == RideStatus.PUBLISHED,
+        Ride.available_seats >= min_seats,
+        Ride.departure_time >= datetime.utcnow()
+    )
+
+    if not include_demo:
+        query = query.filter(Ride.is_demo == False)
+    if women_only is True:
+        query = query.filter(Ride.women_only == True)
+    if has_ac is True:
+        query = query.filter(Ride.has_ac == True)
+    if max_price_paise is not None:
+        query = query.filter(Ride.price_per_seat_paise <= max_price_paise)
+
+    candidates = query.all()
+
+    p_q = (pickup_query or "").strip().lower()
+    d_q = (destination_query or "").strip().lower()
+    filtered = []
+    for r in candidates:
+        if p_q:
+            stop_titles = " ".join(s.stop_title.lower() for s in (r.stops or []))
+            if p_q not in r.pickup_title.lower() and p_q not in stop_titles:
+                continue
+        if d_q:
+            stop_titles = " ".join(s.stop_title.lower() for s in (r.stops or []))
+            if d_q not in r.destination_title.lower() and d_q not in stop_titles:
+                continue
+        if date:
+            if r.departure_time.strftime("%Y-%m-%d") != date.strip():
+                continue
+        filtered.append(r)
+
+    if sort_by == "price_asc":
+        filtered.sort(key=lambda r: (r.price_per_seat_paise, r.departure_time))
+    elif sort_by == "price_desc":
+        filtered.sort(key=lambda r: (-r.price_per_seat_paise, r.departure_time))
+    elif sort_by == "seats_desc":
+        filtered.sort(key=lambda r: (-r.available_seats, r.departure_time))
+    else:
+        filtered.sort(key=lambda r: (r.is_demo, r.departure_time))
+
+    return filtered[:limit]
 
 @router.get("/{ride_id}", response_model=RideOut)
 def get_ride_details(ride_id: int, db: Session = Depends(get_db)):

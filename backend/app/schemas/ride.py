@@ -79,6 +79,7 @@ class RideOut(BaseModel):
     has_ac: bool
     luggage_size: str
     women_only: bool
+    is_demo: bool = False
     created_at: datetime
     driver: Optional[UserOut] = None
     vehicle: Optional[VehicleOut] = None

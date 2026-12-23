@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "./backend/data/uploads"
     MAX_FILE_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB
 
+    # Firebase Cloud Messaging (HTTP v1 via firebase-admin)
+    FIREBASE_CREDENTIALS_PATH: str = ""
+    FIREBASE_CREDENTIALS_JSON: str = ""
+
     class Config:
         env_file = ".env"
         case_sensitive = True

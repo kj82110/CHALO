@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chalo/core/network/api_client.dart';
+import 'package:chalo/core/services/push_notification_service.dart';
+import 'package:chalo/core/services/realtime_service.dart';
 import 'package:chalo/core/storage/storage_service.dart';
 import 'package:chalo/models/user_model.dart';
 
@@ -47,6 +49,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
       try {
         final user = UserModel.fromJson(jsonDecode(userJson));
         state = state.copyWith(user: user, isAuthenticated: true);
+        RealtimeService().connect(token);
+        PushNotificationService().registerCurrentTokenWithBackend();
+        PushNotificationService().processPendingNavigation();
         await fetchCurrentUser();
       } catch (_) {
         await logout();
@@ -69,6 +74,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await StorageService.saveTokens(
           accessToken: accessToken, refreshToken: refreshToken);
       await StorageService.saveUserJson(jsonEncode(user.toJson()));
+
+      RealtimeService().connect(accessToken);
+      PushNotificationService().registerCurrentTokenWithBackend();
 
       state = state.copyWith(
           user: user, isAuthenticated: true, isLoading: false);
@@ -111,6 +119,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await StorageService.saveTokens(
           accessToken: accessToken, refreshToken: refreshToken);
       await StorageService.saveUserJson(jsonEncode(user.toJson()));
+
+      RealtimeService().connect(accessToken);
+      PushNotificationService().registerCurrentTokenWithBackend();
 
       state = state.copyWith(
           user: user, isAuthenticated: true, isLoading: false);
@@ -193,6 +204,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    await PushNotificationService().unregisterTokenOnLogout();
+    RealtimeService().disconnect();
     await StorageService.clearAuth();
     state = AuthState(isAuthenticated: false);
   }

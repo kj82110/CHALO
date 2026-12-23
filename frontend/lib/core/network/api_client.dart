@@ -19,8 +19,8 @@ class ApiClient {
     dio = Dio(
       BaseOptions(
         baseUrl: _baseUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 45),
+        receiveTimeout: const Duration(seconds: 45),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -68,10 +68,20 @@ class ApiClient {
   }
 
   static String normalizeApiUrl(String rawUrl) {
-    var trimmed = rawUrl.trim();
+    var trimmed = rawUrl.replaceAll(RegExp(r'\s+'), '');
     if (trimmed.isEmpty) return 'http://127.0.0.1:8000/api';
     if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-      trimmed = 'http://$trimmed';
+      final isCloudHost = trimmed.contains('.onrender.com') ||
+          trimmed.contains('.railway.app') ||
+          trimmed.contains('.koyeb.app') ||
+          trimmed.contains('.fly.dev');
+      trimmed = '${isCloudHost ? 'https' : 'http'}://$trimmed';
+    } else if (trimmed.startsWith('http://') &&
+        (trimmed.contains('.onrender.com') ||
+            trimmed.contains('.railway.app') ||
+            trimmed.contains('.koyeb.app') ||
+            trimmed.contains('.fly.dev'))) {
+      trimmed = 'https://${trimmed.substring(7)}';
     }
     while (trimmed.endsWith('/')) {
       trimmed = trimmed.substring(0, trimmed.length - 1);
@@ -79,14 +89,18 @@ class ApiClient {
     if (!trimmed.endsWith('/api')) {
       trimmed = '$trimmed/api';
     }
+    final parsed = Uri.tryParse(trimmed);
+    if (parsed == null || parsed.host.isEmpty) {
+      return 'http://127.0.0.1:8000/api';
+    }
     return trimmed;
   }
 
   Future<void> loadSavedBaseUrl() async {
-    if (_envApiBaseUrl.isNotEmpty) return;
     final saved = await StorageService.getApiBaseUrl();
     if (saved != null && saved.trim().isNotEmpty) {
-      setCustomBaseUrl(saved, persist: false);
+      final normalized = normalizeApiUrl(saved);
+      await setCustomBaseUrl(normalized, persist: normalized != saved);
     }
   }
 
@@ -112,8 +126,8 @@ class ApiClient {
           : _baseUrl;
       final res = await Dio(
         BaseOptions(
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 5),
+          connectTimeout: const Duration(seconds: 45),
+          receiveTimeout: const Duration(seconds: 45),
         ),
       ).get('$rootUrl/health');
       return res.statusCode == 200;
@@ -126,8 +140,9 @@ class ApiClient {
     if (error is DioException) {
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.receiveTimeout) {
-        return 'Cannot reach CHALO backend. Verify FastAPI is running and USB adb reverse / network URL is configured.';
+          error.type == DioExceptionType.receiveTimeout ||
+          (error.type == DioExceptionType.unknown && error.response == null)) {
+        return 'Cannot reach CHALO backend (${ApiClient().baseUrl}). Check your internet connection or Server URL.';
       }
       final data = error.response?.data;
       if (data is Map && data['detail'] != null) {

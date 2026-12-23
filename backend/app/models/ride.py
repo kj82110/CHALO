@@ -56,6 +56,7 @@ class Ride(Base):
     
     # Recurring link if generated from schedule
     recurring_schedule_id = Column(Integer, ForeignKey("recurring_rides.id", ondelete="SET NULL"), nullable=True)
+    is_demo = Column(Boolean, default=False, nullable=False)
     
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

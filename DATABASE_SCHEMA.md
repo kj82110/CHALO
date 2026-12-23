@@ -33,6 +33,7 @@ erDiagram
     
     conversations ||--o{ conversation_members : "includes"
     conversations ||--o{ messages : "stores"
+    users ||--o{ device_tokens : "registers"
     
     communities ||--o{ community_members : "has"
     users ||--o{ referrals : "refers"
@@ -84,7 +85,7 @@ erDiagram
   - `departure_time` (DATETIME), `estimated_distance_km` (FLOAT), `estimated_duration_minutes` (INTEGER).
   - `total_seats`, `available_seats`, `price_per_seat_paise` (INTEGER).
   - `booking_mode` (`instant`, `manual_approval`).
-  - `status` (`draft`, `published`, `fully_booked`, `in_progress`, `completed`, `cancelled`).
+  - `status` (`draft`, `published`, `fully_booked`, `in_progress`, `completed`, `cancelled`), `is_demo` (BOOLEAN, distinguishes demo routes from user rides).
 * **`ride_stops`**:
   - `ride_id` (FK -> rides.id), `stop_order`, `stop_title`, `latitude`, `longitude`, `price_from_pickup_paise`.
 * **`recurring_rides`**:
@@ -114,3 +115,10 @@ erDiagram
   - `user_id` (FK -> users.id), `latitude`, `longitude`, `battery_percentage`, `status` (`triggered`, `resolved`, `false_alarm`).
 * **`communities`** & **`community_members`**:
   - College & office circles (`Lovely Professional University`, `Infosys Chandigarh`), domain rule verification, member roles.
+
+### G. Real-Time Chat, Notifications & Push Tokens (Upgraded Schema – 37 Tables Total)
+* **`conversations`**: Added `direct_key` (VARCHAR(120), UNIQUE, INDEX) for private per-passenger ride inquiries and direct messaging.
+* **`messages`**: Added `client_msg_id` (deduplication), `status` (`sent` / `delivered` / `read`), `delivered_at`, and `read_at`.
+* **`notifications`**: Added `sender_id`, `sender_name`, `conversation_id`, `ride_id`, and `dedupe_key` for click-to-chat deep linking and duplicate prevention.
+* **`device_tokens`**: `id` (PK), `user_id` (FK -> `users.id`), `token` (UNIQUE), `platform`, `device_name`, `is_active`, `last_seen_at` for multi-device Firebase Cloud Messaging (HTTP v1).
+* **Alembic Migrations:** `62c089a62af4_initial_schema` -> `4d013b6f73b1_update_relationship_foreign_keys` -> `9f8e7d6c5b4a_upgrade_chat_fcm_demo_rides`.
